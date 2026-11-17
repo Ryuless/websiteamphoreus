@@ -18,7 +18,7 @@ export default function PublicLayout() {
         <Navbar />
       </header>
 
-      <main style={{ flex: 1, position: 'relative', zIndex: 1 }}>
+      <main style={{ flex: 1, position: 'relative' }}>
         <Outlet />
       </main>
 

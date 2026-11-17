@@ -6,7 +6,7 @@ export default function Footer() {
   const { serverProfile, discordMetrics } = useCosmicData();
 
   return (
-    <footer style={{
+    <footer className="cosmic-footer" style={{
       backgroundColor: 'rgba(2, 5, 14, 0.95)',
       borderTop: '1px solid var(--cosmic-border-dim)',
       marginTop: 'auto',

@@ -214,7 +214,12 @@ export function CosmicDataProvider({ children }) {
   // Staff CRUD
   const saveStaffMember = async (member) => {
     const id = member.id || `staff-${Date.now()}`;
-    const item = { ...member, id };
+    const item = {
+      ...member,
+      id,
+      isCustomized: true,
+      lastEditedAt: new Date().toISOString()
+    };
     const newList = staffList.some(s => s.id === id)
       ? staffList.map(s => s.id === id ? item : s)
       : [...staffList, item];

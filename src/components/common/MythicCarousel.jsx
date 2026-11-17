@@ -81,6 +81,7 @@ export default function MythicCarousel({ items = [] }) {
 
       {/* Top Header Row of Carousel */}
       <div
+        className="carousel-header-row"
         style={{
           position: 'relative',
           zIndex: 3,
@@ -176,6 +177,7 @@ export default function MythicCarousel({ items = [] }) {
 
       {/* Main Content Area */}
       <div
+        className="carousel-main-content"
         style={{
           position: 'relative',
           zIndex: 3,

@@ -107,7 +107,7 @@ export async function syncGuildTelemetry(guild, { force = false } = {}) {
             tier,
             tierOrder,
             roleTitle: topRole ? topRole.name : tier,
-            subRole: topRole ? topRole.name : '',
+            subRole: '',
             hasGodRole: isGod,
             sigil,
             responsibility: `Memegang mandat resmi sebagai ${topRole ? topRole.name : tier} di Amphoreus Universe.`,
@@ -191,16 +191,62 @@ export async function syncGuildTelemetry(guild, { force = false } = {}) {
       console.warn("[Sync Warning] server_settings/profile note:", profErr.message);
     }
 
-    // 3. Sync Real Staff Members (No duplicates; uses member.id)
+    // 3. Sync Real Staff Members (Preserve Admin Customizations & Bio)
     try {
+      const existingStaffSnap = await getDocs(collection(db, "staff"));
+      const existingStaffMap = new Map();
+      for (const staffDoc of existingStaffSnap.docs) {
+        existingStaffMap.set(staffDoc.id, staffDoc.data());
+      }
+
       const currentStaffIds = new Set();
       for (const staff of staffMembers) {
         currentStaffIds.add(staff.id);
-        await setDoc(doc(db, "staff", staff.id), staff, { merge: true });
+        const existing = existingStaffMap.get(staff.id);
+
+        let finalStaffData = { ...staff };
+
+        if (existing) {
+          // Check if this staff member has been edited/customized in the Admin Dashboard
+          const hasCustomBio = existing.bio && existing.bio !== "Staff terverifikasi di server Discord Amphoreus Universe.";
+          const hasCustomResp = existing.responsibility && !existing.responsibility.startsWith("Memegang mandat resmi sebagai");
+          const isCustomized = existing.isCustomized === true || hasCustomBio || hasCustomResp;
+
+          finalStaffData = {
+            ...staff,
+            // Strictly PRESERVE admin-customized and edited profile fields
+            name: (isCustomized || existing.name) ? existing.name : staff.name,
+            tier: existing.tier || staff.tier,
+            tierOrder: existing.tierOrder !== undefined ? existing.tierOrder : staff.tierOrder,
+            sigil: existing.sigil || staff.sigil,
+            bio: (isCustomized && existing.bio) ? existing.bio : (existing.bio || staff.bio),
+            responsibility: (isCustomized && existing.responsibility) ? existing.responsibility : (existing.responsibility || staff.responsibility),
+            avatarUrl: existing.avatarUrl || staff.avatarUrl,
+            subRole: (existing.subRole && existing.subRole !== (existing.roleTitle || staff.roleTitle)) ? existing.subRole : '',
+            roleTitle: existing.roleTitle !== undefined ? existing.roleTitle : (staff.roleTitle || ''),
+            isCustomized: isCustomized,
+            lastEditedAt: existing.lastEditedAt || null,
+
+            // ONLY update live Discord telemetry & presence fields
+            status: staff.status,
+            roles: staff.roles,
+            hasGodRole: staff.hasGodRole,
+            discordTag: staff.discordTag,
+            lastSync: new Date().toISOString()
+          };
+        } else {
+          // Brand new staff member found in Discord
+          finalStaffData = {
+            ...staff,
+            isCustomized: false,
+            lastSync: new Date().toISOString()
+          };
+        }
+
+        await setDoc(doc(db, "staff", staff.id), finalStaffData, { merge: true });
       }
 
       // Clean up stale staff in Firestore that are no longer staff in Discord
-      const existingStaffSnap = await getDocs(collection(db, "staff"));
       for (const staffDoc of existingStaffSnap.docs) {
         if (!currentStaffIds.has(staffDoc.id)) {
           await deleteDoc(doc(db, "staff", staffDoc.id));

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Sparkles } from 'lucide-react';
 
 export default function CosmicModal({ isOpen, onClose, title, children }) {
@@ -11,14 +12,14 @@ export default function CosmicModal({ isOpen, onClose, title, children }) {
       window.addEventListener('keydown', handleKeyDown);
     }
     return () => {
-      document.body.style.overflow = 'unset';
+      document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div className="cosmic-modal-overlay" onClick={onClose}>
       <div
         className="cosmic-modal-box"
@@ -65,6 +66,7 @@ export default function CosmicModal({ isOpen, onClose, title, children }) {
         {/* Content */}
         <div>{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

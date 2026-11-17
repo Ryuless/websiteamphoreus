@@ -20,6 +20,7 @@ export default function CelestialNotification() {
       }}
     >
       <div
+        className="celestial-notification-bar"
         style={{
           maxWidth: '1420px',
           margin: '0 auto',
@@ -35,7 +36,7 @@ export default function CelestialNotification() {
           flexWrap: 'wrap'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, minWidth: '280px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, minWidth: 0 }}>
           <div
             className="celestial-pill celestial-pill-gold"
             style={{ fontSize: '0.68rem', padding: '0.2rem 0.65rem' }}

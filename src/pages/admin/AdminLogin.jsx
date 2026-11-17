@@ -37,13 +37,14 @@ export default function AdminLogin() {
   };
 
   return (
-    <div style={{
+    <div className="admin-login-page" style={{
       minHeight: '88vh',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
       padding: '4rem 1.85rem',
-      position: 'relative'
+      position: 'relative',
+      overflow: 'hidden'
     }}>
       {/* Ambient background glow orb */}
       <div style={{
@@ -51,15 +52,15 @@ export default function AdminLogin() {
         top: '50%',
         left: '50%',
         transform: 'translate(-50%, -50%)',
-        width: '560px',
-        height: '560px',
+        width: 'min(560px, 100vw)',
+        height: 'min(560px, 100vw)',
         borderRadius: '50%',
         background: 'radial-gradient(circle, rgba(229, 190, 89, 0.14) 0%, rgba(56, 189, 248, 0.08) 45%, transparent 70%)',
         pointerEvents: 'none',
         filter: 'blur(60px)'
       }} />
 
-      <div className="astral-frame astral-frame-gold" style={{ maxWidth: '500px', width: '100%', position: 'relative', zIndex: 2, padding: '3rem 2.5rem', borderRadius: 'var(--radius-2xl)' }}>
+      <div className="astral-frame astral-frame-gold admin-login-card" style={{ maxWidth: '500px', width: '100%', position: 'relative', zIndex: 2, padding: '3rem 2.5rem', borderRadius: 'var(--radius-2xl)' }}>
         {/* Back Link */}
         <div style={{ marginBottom: '1.5rem' }}>
           <Link

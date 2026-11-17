@@ -20,7 +20,7 @@ export default function AgendaPage() {
       {/* Ephemeris Timeline Stela */}
       <div style={{ maxWidth: '960px', margin: '0 auto', position: 'relative' }}>
         {/* Continuous Central Constellation Transit Line with subtle glow */}
-        <div style={{
+        <div className="agenda-timeline-line" style={{
           position: 'absolute',
           top: '25px',
           bottom: '25px',
@@ -42,6 +42,7 @@ export default function AgendaPage() {
           {agendaList.map((item, idx) => (
             <div
               key={item.id}
+              className="agenda-timeline-item"
               style={{
                 position: 'relative',
                 display: 'flex',
@@ -51,7 +52,7 @@ export default function AgendaPage() {
               }}
             >
               {/* Node Transit Marker with glow halo (Rounded Pill / Circle) */}
-              <div style={{
+              <div className="agenda-timeline-node" style={{
                 width: '64px',
                 height: '64px',
                 background: 'linear-gradient(135deg, rgba(16, 28, 64, 0.95) 0%, rgba(6, 12, 28, 0.98) 100%)',

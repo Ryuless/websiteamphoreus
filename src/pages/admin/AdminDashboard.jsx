@@ -235,13 +235,13 @@ export default function AdminDashboard() {
   return (
     <div style={{ minHeight: '92vh', paddingBottom: '6rem' }}>
       {/* 1. Luxurious Floating Admin Header Bar */}
-      <div style={{
+      <div className="admin-header-bar-outer" style={{
         padding: '1.25rem 1.85rem 0',
         position: 'sticky',
         top: 0,
         zIndex: 55
       }}>
-        <div style={{
+        <div className="admin-header-bar-inner" style={{
           maxWidth: '1420px',
           margin: '0 auto',
           background: 'linear-gradient(135deg, rgba(8, 16, 40, 0.88) 0%, rgba(4, 8, 22, 0.94) 100%)',
@@ -258,7 +258,7 @@ export default function AdminDashboard() {
           gap: '1rem'
         }}>
           {/* Left Brand Sigil */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+          <div className="admin-header-brand" style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
             <div className="brand-sigil" style={{ width: '38px', height: '38px', fontSize: '1.15rem' }}>✦</div>
             <div>
               <div className="font-serif" style={{ fontSize: '1.15rem', color: '#fff', fontWeight: 800, letterSpacing: '0.1em', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -272,7 +272,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* Right Status Indicators & Action Controls */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+          <div className="admin-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
             {/* Live Firestore Sync Pill */}
             <span style={{
               display: 'inline-flex',
@@ -319,7 +319,7 @@ export default function AdminDashboard() {
 
       {/* Floating Notification Toast */}
       {notification && (
-        <div style={{
+        <div className="cosmic-notification-toast" style={{
           position: 'fixed',
           top: '90px',
           right: '30px',
@@ -343,7 +343,7 @@ export default function AdminDashboard() {
       )}
 
       {/* Main Admin Content Container */}
-      <div className="celestial-container" style={{ padding: '2.5rem 1.85rem', maxWidth: '1420px' }}>
+      <div className="celestial-container admin-dashboard-container" style={{ padding: '2.5rem 1.85rem', maxWidth: '1420px' }}>
         {/* 2. Redesigned Navigation Tab Bar (Segmented Control Pills) */}
         <div style={{ marginBottom: '2.5rem' }}>
           <div className="cosmic-tab-bar">
@@ -707,7 +707,7 @@ export default function AdminDashboard() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               {agendaList.map((agd) => (
                 <div key={agd.id} className="astral-frame" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.25rem' }}>
-                  <div style={{ flex: 1, minWidth: '280px' }}>
+                  <div style={{ flex: 1, minWidth: 'min(240px, 100%)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.35rem' }}>
                       <span className="celestial-pill celestial-pill-gold" style={{ fontSize: '0.68rem' }}>
                         {agd.day}
@@ -862,10 +862,9 @@ export default function AdminDashboard() {
                       />
                       <div>
                         <span className={`celestial-pill ${stf.tier === 'Primordial' ? 'celestial-pill-gold' : stf.tier === 'Titan' ? '' : 'celestial-pill-purple'}`} style={{ fontSize: '0.66rem', marginBottom: '4px' }}>
-                          {stf.tier} {stf.subRole ? `// ${stf.subRole}` : ''}
+                          {stf.tier} {stf.subRole && stf.subRole !== stf.roleTitle ? `// ${stf.subRole}` : ''}
                         </span>
                         <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', fontWeight: 800 }}>{stf.name}</h3>
-                        <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--cosmic-text-dim)' }}>{stf.roleTitle}</div>
                       </div>
                     </div>
 
@@ -972,7 +971,7 @@ export default function AdminDashboard() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               {filteredAdminNews.map((news) => (
                 <div key={news.id} className="astral-frame" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.25rem' }}>
-                  <div style={{ flex: 1, minWidth: '280px' }}>
+                  <div style={{ flex: 1, minWidth: 'min(240px, 100%)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.35rem' }}>
                       <span className="celestial-pill celestial-pill-gold" style={{ fontSize: '0.68rem' }}>{news.tag}</span>
                       <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-text-dim)' }}>{news.date} • Oleh {news.author}</span>

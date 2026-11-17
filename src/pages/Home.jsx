@@ -33,7 +33,7 @@ export default function Home() {
   return (
     <div style={{ position: 'relative', overflow: 'hidden' }}>
       {/* 1. Monumental Dimensional Celestial Hero */}
-      <section style={{
+      <section className="home-hero-section" style={{
         position: 'relative',
         minHeight: '88vh',
         display: 'flex',
@@ -138,7 +138,7 @@ export default function Home() {
           </p>
 
           {/* Action CTAs */}
-          <div style={{
+          <div className="hero-cta-group" style={{
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
@@ -168,7 +168,7 @@ export default function Home() {
           </div>
 
           {/* Holographic Quick Telemetry HUD Bar (Rounded Non-Flat Island) */}
-          <div style={{
+          <div className="hero-hud-bar" style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
             gap: '1.25rem',
@@ -330,14 +330,11 @@ export default function Home() {
                         textTransform: 'uppercase',
                         fontWeight: 600
                       }}>
-                        {staff.tier} {staff.subRole ? `• ${staff.subRole}` : ''}
+                        {staff.tier} {staff.subRole && staff.subRole !== staff.roleTitle ? `• ${staff.subRole}` : ''}
                       </div>
                       <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', fontWeight: 700, margin: '0.15rem 0' }}>
                         {staff.name}
                       </h3>
-                      <div className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-text-dim)' }}>
-                        {staff.roleTitle}
-                      </div>
                     </div>
                   </div>
 

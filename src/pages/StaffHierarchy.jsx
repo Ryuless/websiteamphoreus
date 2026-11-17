@@ -97,14 +97,11 @@ export default function StaffHierarchy() {
                     textTransform: 'uppercase',
                     fontWeight: 700
                   }}>
-                    {staff.tier} {staff.subRole ? `• ${staff.subRole}` : ''}
+                    {staff.tier} {staff.subRole && staff.subRole !== staff.roleTitle ? `• ${staff.subRole}` : ''}
                   </div>
                   <h3 className="font-serif" style={{ fontSize: '1.35rem', color: '#fff', fontWeight: 800, margin: '0.2rem 0' }}>
                     {staff.name}
                   </h3>
-                  <div className="font-mono" style={{ fontSize: '0.76rem', color: 'var(--cosmic-text-dim)' }}>
-                    {staff.roleTitle}
-                  </div>
                 </div>
               </div>
 
