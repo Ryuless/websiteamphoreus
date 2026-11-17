@@ -1,0 +1,167 @@
+import { Client, GatewayIntentBits, ActivityType } from "discord.js";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import { CONFIG } from "./config.js";
+import { syncGuildTelemetry } from "./services/discordSync.js";
+import { handleNewMemberJoin } from "./services/welcomeService.js";
+import { handleChannelRelay } from "./services/relayService.js";
+import { startScheduler } from "./services/schedulerService.js";
+import { startActionListener } from "./services/actionListener.js";
+import { syncAnnouncementToWebsite } from "./services/announcementBridge.js";
+import { handleCommand, handleInteraction } from "./commands/index.js";
+import { registerSlashCommands } from "./commands/slashDefinitions.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PID_FILE = path.resolve(__dirname, "../../.bot.pid");
+
+// Anti-Duplicate Single Instance Safeguard
+function ensureSingleInstance() {
+  try {
+    if (fs.existsSync(PID_FILE)) {
+      const oldPid = parseInt(fs.readFileSync(PID_FILE, "utf-8").trim(), 10);
+      if (oldPid && oldPid !== process.pid) {
+        try {
+          process.kill(oldPid, 0);
+          console.log(`[SingleInstance] Instance lama terdeteksi (PID: ${oldPid}). Mematikan proses lama untuk mencegah respon ganda...`);
+          process.kill(oldPid, "SIGTERM");
+        } catch {
+          // Stale pid file, process no longer running
+        }
+      }
+    }
+    fs.writeFileSync(PID_FILE, process.pid.toString(), "utf-8");
+  } catch (err) {
+    console.warn("[SingleInstance Note]:", err.message);
+  }
+}
+
+const cleanPidFile = () => {
+  try {
+    if (fs.existsSync(PID_FILE)) {
+      const pid = parseInt(fs.readFileSync(PID_FILE, "utf-8").trim(), 10);
+      if (pid === process.pid) {
+        fs.unlinkSync(PID_FILE);
+      }
+    }
+  } catch {}
+};
+
+process.on("exit", cleanPidFile);
+process.on("SIGINT", () => {
+  cleanPidFile();
+  process.exit(0);
+});
+process.on("SIGTERM", () => {
+  cleanPidFile();
+  process.exit(0);
+});
+
+// Run single instance check
+ensureSingleInstance();
+
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMembers,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+    GatewayIntentBits.GuildPresences
+  ]
+});
+
+// Bot Ready Event
+client.once("ready", async () => {
+  console.log(`\n======================================================`);
+  console.log(`✦ AMPHOREUS SENTINEL BOT ONLINE // ${client.user.tag}`);
+  console.log(`✦ Client ID: ${client.user.id}`);
+  console.log(`✦ Est. Juni 2026 • Fantasy Galaxy Community`);
+  console.log(`✦ Prefix Default: ${CONFIG.prefix} & Native Slash Commands (/)`);
+  console.log(`======================================================\n`);
+
+  // Set Rich Celestial Activity Presence
+  client.user.setPresence({
+    activities: [
+      {
+        name: "Amphoreus Universe (Est. Juni 2026)",
+        type: ActivityType.Watching
+      }
+    ],
+    status: "online"
+  });
+
+  // Register Discord Slash Commands (/)
+  await registerSlashCommands(client);
+
+  // Sync telemetry for all connected guilds
+  for (const guild of client.guilds.cache.values()) {
+    console.log(`[Init] Performing initial telemetry sync for: ${guild.name}`);
+    await syncGuildTelemetry(guild);
+  }
+
+  // Periodic Telemetry Sync every 5 minutes
+  setInterval(async () => {
+    for (const guild of client.guilds.cache.values()) {
+      await syncGuildTelemetry(guild);
+    }
+  }, 5 * 60 * 1000);
+
+  // Start background services
+  startScheduler(client);
+  startActionListener(client);
+});
+
+// Slash Command Interaction Event
+client.on("interactionCreate", async (interaction) => {
+  await handleInteraction(interaction);
+});
+
+// Member Join Event (Greeting & Telemetry)
+client.on("guildMemberAdd", async (member) => {
+  console.log(`[Member Joined] ${member.user.tag} joined ${member.guild.name}`);
+  await handleNewMemberJoin(member);
+  await syncGuildTelemetry(member.guild);
+});
+
+// Member Leave Event (Telemetry)
+client.on("guildMemberRemove", async (member) => {
+  console.log(`[Member Left] ${member.user.tag} left ${member.guild.name}`);
+  await syncGuildTelemetry(member.guild);
+});
+
+// Member Role / Profile Update Event (Realtime Staff Hierarchy Sync)
+client.on("guildMemberUpdate", async (oldMember, newMember) => {
+  console.log(`[Member Update] ${newMember.user.tag} updated in ${newMember.guild.name}`);
+  await syncGuildTelemetry(newMember.guild);
+});
+
+// Message Event (Commands, Relay, Announcement Sync)
+client.on("messageCreate", async (message) => {
+  // 1. Process bot commands
+  await handleCommand(message);
+
+  // 2. Process channel relay
+  await handleChannelRelay(message, client);
+
+  // 3. Process announcement sync from Discord to Website
+  await syncAnnouncementToWebsite(message);
+});
+
+// Error handling
+client.on("error", (error) => {
+  console.error("[Discord Client Error]:", error);
+});
+
+process.on("unhandledRejection", (reason) => {
+  console.error("[Unhandled Rejection]:", reason);
+});
+
+// Login
+if (CONFIG.token) {
+  client.login(CONFIG.token).catch((err) => {
+    console.warn("[Login Note] Could not connect to Discord Gateway:", err.message);
+    console.log("Pastikan Discord Bot Token valid dan Bot telah diundang ke server Discord Anda.");
+  });
+} else {
+  console.warn("DISCORD_TOKEN tidak ditemukan di konfigurasi.");
+}

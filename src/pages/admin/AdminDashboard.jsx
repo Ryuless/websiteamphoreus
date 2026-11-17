@@ -1,0 +1,2139 @@
+import { useState, useEffect } from 'react';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { useCosmicData } from '../../context/CosmicDataContext';
+import CosmicModal from '../../components/common/CosmicModal';
+import {
+  LayoutDashboard,
+  Layers,
+  Calendar,
+  Clock,
+  Image as ImageIcon,
+  Users,
+  Bot,
+  Settings,
+  LogOut,
+  Plus,
+  Trash2,
+  Edit3,
+  CheckCircle2,
+  Radio,
+  Send,
+  Award,
+  Sparkles,
+  Compass
+} from 'lucide-react';
+
+export default function AdminDashboard() {
+  const { currentUser, logout } = useAuth();
+  const navigate = useNavigate();
+  const {
+    serverProfile,
+    updateServerProfile,
+    staffList,
+    saveStaffMember,
+    deleteStaffMember,
+    discordMetrics,
+    eventsList,
+    saveEvent,
+    deleteEvent,
+    toggleEventCarousel,
+    agendaList,
+    saveAgendaItem,
+    deleteAgendaItem,
+    galleryList,
+    saveGalleryItem,
+    deleteGalleryItem,
+    newsList,
+    saveNewsItem,
+    deleteNewsItem,
+    toggleNewsCarousel,
+    botSettings,
+    updateBotConfig,
+    dispatchDiscordAction,
+    recordPromotion,
+    syncStatus
+  } = useCosmicData();
+
+  const location = useLocation();
+
+  const tabList = [
+    { id: 'overview', label: 'Ringkasan & Metrik', icon: LayoutDashboard },
+    { id: 'carousel', label: 'Kurator Carousel', icon: Layers },
+    { id: 'events', label: 'Kelola Acara', icon: Calendar },
+    { id: 'agenda', label: 'Kelola Agenda', icon: Clock },
+    { id: 'gallery', label: 'Kelola Galeri', icon: ImageIcon },
+    { id: 'staff', label: 'Kelola Staff & Bio', icon: Users },
+    { id: 'news', label: 'Kelola Warta', icon: Radio },
+    { id: 'profile', label: 'Profil & Lore Server', icon: Settings },
+    { id: 'bot_editor', label: 'Bot Discord Editor', icon: Bot }
+  ];
+
+  const isAstralGate = location.pathname.startsWith('/astral-gate');
+  const basePath = isAstralGate ? '/astral-gate/control' : '/admin';
+
+  // Extract active tab from URL path (Separate Page Route)
+  const pathSegments = location.pathname.split('/').filter(Boolean);
+  const lastSegment = pathSegments[pathSegments.length - 1];
+  const normalizedSegment = (lastSegment === 'bot' || lastSegment === 'bot-editor') ? 'bot_editor' : lastSegment;
+  const activeTab = tabList.some(t => t.id === normalizedSegment) ? normalizedSegment : 'overview';
+
+  useEffect(() => {
+    if (location.pathname === basePath || location.pathname === `${basePath}/`) {
+      navigate(`${basePath}/overview`, { replace: true });
+    }
+  }, [location.pathname, basePath, navigate]);
+
+  const handleTabChange = (tabId) => {
+    navigate(`${basePath}/${tabId}`);
+  };
+
+  const [notification, setNotification] = useState('');
+  const [newsTimeFilter, setNewsTimeFilter] = useState('30d'); // '30d' (default) | '7d'
+
+  const isWithinDays = (dateInput, days) => {
+    if (!dateInput) return false;
+    const d = new Date(dateInput);
+    if (isNaN(d.getTime())) return false;
+    const now = new Date();
+    const diffMs = now.getTime() - d.getTime();
+    const diffDays = diffMs / (1000 * 60 * 60 * 24);
+    return diffDays >= 0 && diffDays <= days;
+  };
+
+  const filteredAdminNews = newsList.filter((news) => {
+    const dateVal = news.timestamp || news.date;
+    if (newsTimeFilter === '7d') {
+      return isWithinDays(dateVal, 7);
+    }
+    return isWithinDays(dateVal, 30);
+  });
+
+  // Modals state
+  const [editingEvent, setEditingEvent] = useState(null);
+  const [editingAgenda, setEditingAgenda] = useState(null);
+  const [editingGallery, setEditingGallery] = useState(null);
+  const [editingStaff, setEditingStaff] = useState(null);
+  const [editingNews, setEditingNews] = useState(null);
+
+  // Profile form state
+  const [profileForm, setProfileForm] = useState(serverProfile);
+
+  // Bot dispatch state
+  const [broadcastForm, setBroadcastForm] = useState({
+    channelId: botSettings.announcementChannels?.[0] || '123456789012345678',
+    title: '',
+    content: '',
+    type: 'STANDARD'
+  });
+
+  // Scheduled message form state
+  const [newSchedule, setNewSchedule] = useState({
+    title: '',
+    channelId: '123456789012345680',
+    time: '20:00 WIB',
+    frequency: 'Daily',
+    content: ''
+  });
+
+  // Relay form state
+  const [newRelay, setNewRelay] = useState({
+    name: '',
+    fromChannelId: '123456789012345678',
+    toChannelId: '123456789012345683',
+    prefix: '[RELAY]'
+  });
+
+  // Promotion form state
+  const [promotionForm, setPromotionForm] = useState({
+    memberName: '',
+    memberId: '',
+    oldRole: 'Astral Wanderer',
+    newRole: 'Titan',
+    note: ''
+  });
+
+  const showNotification = (msg) => {
+    setNotification(msg);
+    setTimeout(() => setNotification(''), 4000);
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/astral-gate/login');
+  };
+
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    await updateServerProfile(profileForm);
+    showNotification('✦ Profil server berhasil diperbarui di Firestore & Local Cache!');
+  };
+
+  const handleBroadcastDiscord = async (e) => {
+    e.preventDefault();
+    if (!broadcastForm.content) return;
+    await dispatchDiscordAction('SEND_MESSAGE', {
+      channelId: broadcastForm.channelId,
+      content: `**${broadcastForm.title}**\n\n${broadcastForm.content}`,
+      author: currentUser?.displayName || 'Administrator'
+    });
+    showNotification('✦ Pesan berhasil dikirim ke antrian broadcast bot Discord!');
+    setBroadcastForm({ ...broadcastForm, title: '', content: '' });
+  };
+
+  const handleAddSchedule = async (e) => {
+    e.preventDefault();
+    if (!newSchedule.content) return;
+    const item = {
+      id: `sch-${Date.now()}`,
+      ...newSchedule,
+      enabled: true
+    };
+    const updated = [...(botSettings.scheduledMessages || []), item];
+    await updateBotConfig({ scheduledMessages: updated });
+    showNotification('✦ Pesan terjadwal baru berhasil disimpan!');
+    setNewSchedule({ title: '', channelId: '123456789012345680', time: '20:00 WIB', frequency: 'Daily', content: '' });
+  };
+
+  const handleDeleteSchedule = async (id) => {
+    const updated = (botSettings.scheduledMessages || []).filter(s => s.id !== id);
+    await updateBotConfig({ scheduledMessages: updated });
+    showNotification('✦ Jadwal pesan berhasil dihapus.');
+  };
+
+  const handleAddRelay = async (e) => {
+    e.preventDefault();
+    if (!newRelay.name) return;
+    const item = {
+      id: `rel-${Date.now()}`,
+      ...newRelay,
+      enabled: true
+    };
+    const updated = [...(botSettings.relays || []), item];
+    await updateBotConfig({ relays: updated });
+    showNotification('✦ Relay saluran baru berhasil diaktifkan!');
+    setNewRelay({ name: '', fromChannelId: '123456789012345678', toChannelId: '123456789012345683', prefix: '[RELAY]' });
+  };
+
+  const handleDeleteRelay = async (id) => {
+    const updated = (botSettings.relays || []).filter(r => r.id !== id);
+    await updateBotConfig({ relays: updated });
+    showNotification('✦ Relay saluran berhasil dihapus.');
+  };
+
+  const handlePromoteSubmit = async (e) => {
+    e.preventDefault();
+    if (!promotionForm.memberName) return;
+    await recordPromotion({
+      ...promotionForm,
+      promotedBy: currentUser?.displayName || currentUser?.email?.split('@')[0] || 'Admin (Primordial)'
+    });
+    showNotification(`✦ Kenaikan pangkat ${promotionForm.memberName} berhasil diterbitkan dan disiarkan ke Discord!`);
+    setPromotionForm({ memberName: '', memberId: '', oldRole: 'Astral Wanderer', newRole: 'Titan', note: '' });
+  };
+
+  return (
+    <div style={{ minHeight: '92vh', paddingBottom: '6rem' }}>
+      {/* 1. Luxurious Floating Admin Header Bar */}
+      <div style={{
+        padding: '1.25rem 1.85rem 0',
+        position: 'sticky',
+        top: 0,
+        zIndex: 55
+      }}>
+        <div style={{
+          maxWidth: '1420px',
+          margin: '0 auto',
+          background: 'linear-gradient(135deg, rgba(8, 16, 40, 0.88) 0%, rgba(4, 8, 22, 0.94) 100%)',
+          backdropFilter: 'blur(28px)',
+          WebkitBackdropFilter: 'blur(28px)',
+          border: '1px solid var(--cosmic-border-mid)',
+          borderRadius: 'var(--radius-2xl)',
+          padding: '0.85rem 1.75rem',
+          boxShadow: '0 12px 35px -5px rgba(0, 0, 0, 0.8), 0 0 25px -4px var(--cosmic-cyan-glow), inset 0 1px 1px 0 rgba(255, 255, 255, 0.15)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '1rem'
+        }}>
+          {/* Left Brand Sigil */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+            <div className="brand-sigil" style={{ width: '38px', height: '38px', fontSize: '1.15rem' }}>✦</div>
+            <div>
+              <div className="font-serif" style={{ fontSize: '1.15rem', color: '#fff', fontWeight: 800, letterSpacing: '0.1em', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span>ASTRAL CONTROL NEXUS</span>
+                <Sparkles size={13} color="var(--cosmic-gold-bright)" />
+              </div>
+              <div className="font-mono" style={{ fontSize: '0.7rem', color: 'var(--cosmic-gold)' }}>
+                SANCTUM OTORISASI // <span style={{ color: '#fff' }}>{currentUser?.email || 'Primordial Sovereign'}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Status Indicators & Action Controls */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+            {/* Live Firestore Sync Pill */}
+            <span style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '0.35rem 0.85rem',
+              borderRadius: 'var(--radius-pill)',
+              backgroundColor: syncStatus.mode === 'firestore_live' ? 'rgba(52, 211, 153, 0.14)' : 'rgba(56, 189, 248, 0.14)',
+              border: `1px solid ${syncStatus.mode === 'firestore_live' ? 'rgba(52, 211, 153, 0.4)' : 'rgba(56, 189, 248, 0.4)'}`,
+              color: syncStatus.mode === 'firestore_live' ? 'var(--cosmic-emerald)' : 'var(--cosmic-cyan-bright)',
+              fontFamily: 'var(--cosmic-font-mono)',
+              fontSize: '0.72rem',
+              fontWeight: 600,
+              boxShadow: syncStatus.mode === 'firestore_live' ? '0 0 14px rgba(52, 211, 153, 0.25)' : 'none'
+            }}>
+              <span className="telemetry-pulse" style={{ backgroundColor: syncStatus.mode === 'firestore_live' ? 'var(--cosmic-emerald)' : 'var(--cosmic-cyan)' }}></span>
+              <span>{syncStatus.mode === 'firestore_live' ? 'FIRESTORE CLOUD TERSAMBUNG' : 'MODE DRAF LOKAL'}</span>
+            </span>
+
+            {/* View Portal Public Site Pill */}
+            <Link
+              to="/"
+              className="astral-btn astral-btn-ghost astral-btn-pill"
+              style={{ padding: '0.45rem 1rem', fontSize: '0.74rem', gap: '0.4rem' }}
+              title="Lihat Tampilan Website Publik"
+            >
+              <Compass size={13} />
+              <span>LIHAT WEBSITE</span>
+            </Link>
+
+            {/* Logout Pill Button */}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="astral-btn astral-btn-crimson astral-btn-pill"
+              style={{ padding: '0.45rem 1.15rem', fontSize: '0.74rem', gap: '0.45rem' }}
+            >
+              <LogOut size={13} />
+              <span>KELUAR</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Floating Notification Toast */}
+      {notification && (
+        <div style={{
+          position: 'fixed',
+          top: '90px',
+          right: '30px',
+          zIndex: 999,
+          background: 'linear-gradient(135deg, rgba(20, 32, 68, 0.95) 0%, rgba(8, 16, 40, 0.98) 100%)',
+          border: '1px solid var(--cosmic-gold)',
+          borderRadius: 'var(--radius-pill)',
+          color: 'var(--cosmic-gold-bright)',
+          padding: '0.85rem 1.5rem',
+          fontFamily: 'var(--cosmic-font-mono)',
+          fontSize: '0.82rem',
+          boxShadow: '0 12px 35px rgba(0,0,0,0.8), 0 0 25px var(--cosmic-gold-glow), inset 0 1px 1px rgba(255,255,255,0.2)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.65rem',
+          backdropFilter: 'blur(20px)'
+        }}>
+          <CheckCircle2 size={18} color="var(--cosmic-gold-bright)" />
+          <span>{notification}</span>
+        </div>
+      )}
+
+      {/* Main Admin Content Container */}
+      <div className="celestial-container" style={{ padding: '2.5rem 1.85rem', maxWidth: '1420px' }}>
+        {/* 2. Redesigned Navigation Tab Bar (Segmented Control Pills) */}
+        <div style={{ marginBottom: '2.5rem' }}>
+          <div className="cosmic-tab-bar">
+            {tabList.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => handleTabChange(tab.id)}
+                  className={`cosmic-tab-item ${isActive ? 'active' : ''}`}
+                >
+                  <Icon size={15} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ================================================================== */}
+        {/* TAB 1: OVERVIEW & TELEMETRY                                        */}
+        {/* ================================================================== */}
+        {activeTab === 'overview' && (
+          <div>
+            <div style={{ marginBottom: '2rem' }}>
+              <span className="cosmic-subtitle">✦ MASTER TELEMETRY OVERVIEW</span>
+              <h2 className="cosmic-section-title">STATUS & DIAGNOSTIK KOSMIK</h2>
+            </div>
+
+            {/* 4 Large Rounded Metric Pods */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+              gap: '1.75rem',
+              marginBottom: '2.5rem'
+            }}>
+              <div className="astral-frame">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
+                  <div className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-text-dim)' }}>
+                    WARGA DISCORD (REALTIME)
+                  </div>
+                  <span className="celestial-pill" style={{ fontSize: '0.65rem' }}>WARGA</span>
+                </div>
+                <div className="font-serif" style={{ fontSize: '2.4rem', color: '#fff', fontWeight: 800, textShadow: '0 0 18px rgba(255,255,255,0.3)' }}>
+                  {discordMetrics.totalMembers}
+                </div>
+                <div className="font-mono" style={{ fontSize: '0.78rem', color: 'var(--cosmic-cyan-bright)', marginTop: '0.65rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: 'var(--cosmic-emerald)', boxShadow: '0 0 8px var(--cosmic-emerald)' }}></span>
+                  <span>{discordMetrics.activeMembers} Sedang Online</span>
+                </div>
+              </div>
+
+              <div className="astral-frame astral-frame-gold">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
+                  <div className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-text-dim)' }}>
+                    BOT DISCORD (REALTIME)
+                  </div>
+                  <span className="celestial-pill celestial-pill-gold" style={{ fontSize: '0.65rem' }}>BOTS</span>
+                </div>
+                <div className="font-serif" style={{ fontSize: '2.4rem', color: 'var(--cosmic-gold-bright)', fontWeight: 800, textShadow: '0 0 18px var(--cosmic-gold-glow)' }}>
+                  {discordMetrics.totalBots}
+                </div>
+                <div className="font-mono" style={{ fontSize: '0.78rem', color: 'var(--cosmic-gold)', marginTop: '0.65rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: 'var(--cosmic-gold-bright)', boxShadow: '0 0 8px var(--cosmic-gold-glow)' }}></span>
+                  <span>{discordMetrics.activeBots} Bot Aktif Online</span>
+                </div>
+              </div>
+
+              <div className="astral-frame">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
+                  <div className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-text-dim)' }}>
+                    TOTAL DEWAN STAFF (GOD ROLE)
+                  </div>
+                  <span className="celestial-pill celestial-pill-purple" style={{ fontSize: '0.65rem' }}>COUNCIL</span>
+                </div>
+                <div className="font-serif" style={{ fontSize: '2.4rem', color: '#f3e8ff', fontWeight: 800, textShadow: '0 0 18px var(--cosmic-purple-glow)' }}>
+                  {discordMetrics.staffCount}
+                </div>
+                <div className="font-mono" style={{ fontSize: '0.78rem', color: 'var(--cosmic-purple)', marginTop: '0.65rem' }}>
+                  Primordial, Titan, Demigod
+                </div>
+              </div>
+
+              <div className="astral-frame">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
+                  <div className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-text-dim)' }}>
+                    KONTEN TERDAFTAR DI DATABASE
+                  </div>
+                  <span className="celestial-pill celestial-pill-emerald" style={{ fontSize: '0.65rem' }}>CONTENT</span>
+                </div>
+                <div className="font-serif" style={{ fontSize: '2.4rem', color: 'var(--cosmic-emerald)', fontWeight: 800, textShadow: '0 0 18px rgba(52, 211, 153, 0.3)' }}>
+                  {eventsList.length + galleryList.length + newsList.length}
+                </div>
+                <div className="font-mono" style={{ fontSize: '0.78rem', color: 'var(--cosmic-emerald)', marginTop: '0.65rem' }}>
+                  {eventsList.filter(e => e.isCarousel).length + newsList.filter(n => n.isCarousel).length} Item di Carousel
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Actions Panel */}
+            <div className="astral-frame" style={{ borderRadius: 'var(--radius-2xl)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem' }}>
+                <Sparkles size={18} color="var(--cosmic-gold)" />
+                <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', fontWeight: 700 }}>
+                  Aksi Cepat Administrator
+                </h3>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
+                <button
+                  type="button"
+                  onClick={() => handleTabChange('carousel')}
+                  className="astral-btn astral-btn-gold astral-btn-pill"
+                >
+                  <Layers size={14} />
+                  <span>Atur Carousel Booming</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingEvent({ title: '', tagline: '', date: '', time: '20:00 WIB', location: '', description: '', imageUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80', isCarousel: true, status: 'Upcoming', featuredBadge: 'Galactic Event' })}
+                  className="astral-btn astral-btn-pill"
+                >
+                  <Plus size={14} />
+                  <span>Tambah Acara Baru</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleTabChange('bot_editor')}
+                  className="astral-btn astral-btn-ghost astral-btn-pill"
+                >
+                  <Bot size={14} />
+                  <span>Kirim Broadcast ke Discord</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingNews({ title: '', tag: 'MAKLUMAT RESMI', author: currentUser?.displayName || currentUser?.email?.split('@')[0] || 'Admin', excerpt: '', content: '', imageUrl: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80', isCarousel: true })}
+                  className="astral-btn astral-btn-ghost astral-btn-pill"
+                >
+                  <Radio size={14} />
+                  <span>Terbitkan Warta Baru</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================== */}
+        {/* TAB 2: CAROUSEL CURATOR                                            */}
+        {/* ================================================================== */}
+        {activeTab === 'carousel' && (
+          <div>
+            <div style={{ marginBottom: '2rem' }}>
+              <span className="cosmic-subtitle">✦ BOOMING SPOTLIGHT CURATOR</span>
+              <h2 className="cosmic-section-title">PENGATURAN KONTEN CAROUSEL BERANDA</h2>
+              <p style={{ color: 'var(--cosmic-text-dim)', fontSize: '0.92rem', marginTop: '0.35rem' }}>
+                Tentukan acara atau berita mana saja yang ingin ditampilkan secara prominen dalam carousel utama beranda.
+              </p>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '2rem' }}>
+              {/* Events Carousel Toggle */}
+              <div className="astral-frame">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', borderBottom: '1px solid var(--cosmic-border-dim)', paddingBottom: '0.75rem' }}>
+                  <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff' }}>
+                    Acara Galaksi (Events)
+                  </h3>
+                  <span className="celestial-pill" style={{ fontSize: '0.68rem' }}>
+                    {eventsList.filter(e => e.isCarousel).length} Booming
+                  </span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                  {eventsList.map((evt) => (
+                    <div
+                      key={evt.id}
+                      style={{
+                        background: 'linear-gradient(135deg, rgba(14, 26, 56, 0.7) 0%, rgba(6, 12, 30, 0.85) 100%)',
+                        border: `1px solid ${evt.isCarousel ? 'var(--cosmic-gold)' : 'var(--cosmic-border-dim)'}`,
+                        borderRadius: 'var(--radius-lg)',
+                        padding: '1rem 1.25rem',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '1rem',
+                        boxShadow: evt.isCarousel ? '0 0 16px var(--cosmic-gold-glow)' : 'none',
+                        transition: 'all 0.25s ease'
+                      }}
+                    >
+                      <div>
+                        <div className="font-serif" style={{ fontSize: '1rem', color: '#fff', fontWeight: 700 }}>{evt.title}</div>
+                        <div className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-text-dim)', marginTop: '2px' }}>
+                          {evt.date} • {evt.featuredBadge || 'Event'}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleEventCarousel(evt.id)}
+                        className={`astral-btn astral-btn-pill ${evt.isCarousel ? 'astral-btn-gold' : 'astral-btn-ghost'}`}
+                        style={{ padding: '0.4rem 0.95rem', fontSize: '0.72rem', whiteSpace: 'nowrap' }}
+                      >
+                        {evt.isCarousel ? '★ BOOMING AKTIF' : '☆ NONAKTIF'}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* News Carousel Toggle */}
+              <div className="astral-frame">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', borderBottom: '1px solid var(--cosmic-border-dim)', paddingBottom: '0.75rem' }}>
+                  <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff' }}>
+                    Warta & Pengumuman (News)
+                  </h3>
+                  <span className="celestial-pill celestial-pill-gold" style={{ fontSize: '0.68rem' }}>
+                    {newsList.filter(n => n.isCarousel && isWithinDays(n.timestamp || n.date, 30)).length} Booming
+                  </span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                  {newsList.filter(n => isWithinDays(n.timestamp || n.date, 30)).map((news) => (
+                    <div
+                      key={news.id}
+                      style={{
+                        background: 'linear-gradient(135deg, rgba(14, 26, 56, 0.7) 0%, rgba(6, 12, 30, 0.85) 100%)',
+                        border: `1px solid ${news.isCarousel ? 'var(--cosmic-gold)' : 'var(--cosmic-border-dim)'}`,
+                        borderRadius: 'var(--radius-lg)',
+                        padding: '1rem 1.25rem',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '1rem',
+                        boxShadow: news.isCarousel ? '0 0 16px var(--cosmic-gold-glow)' : 'none',
+                        transition: 'all 0.25s ease'
+                      }}
+                    >
+                      <div>
+                        <div className="font-serif" style={{ fontSize: '1rem', color: '#fff', fontWeight: 700 }}>{news.title}</div>
+                        <div className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-text-dim)', marginTop: '2px' }}>
+                          {news.date} • {news.tag}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleNewsCarousel(news.id)}
+                        className={`astral-btn astral-btn-pill ${news.isCarousel ? 'astral-btn-gold' : 'astral-btn-ghost'}`}
+                        style={{ padding: '0.4rem 0.95rem', fontSize: '0.72rem', whiteSpace: 'nowrap' }}
+                      >
+                        {news.isCarousel ? '★ BOOMING AKTIF' : '☆ NONAKTIF'}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================== */}
+        {/* TAB 3: EVENTS CRUD                                                 */}
+        {/* ================================================================== */}
+        {activeTab === 'events' && (
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
+              <div>
+                <span className="cosmic-subtitle">✦ EVENTS REPOSITORY</span>
+                <h2 className="cosmic-section-title">MANAJEMEN ACARA GALAKSI</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingEvent({ title: '', tagline: '', date: '', time: '20:00 WIB', location: '', description: '', imageUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80', isCarousel: true, status: 'Upcoming', featuredBadge: 'Galactic Event' })}
+                className="astral-btn astral-btn-gold astral-btn-pill"
+              >
+                <Plus size={15} />
+                <span>TAMBAH ACARA BARU</span>
+              </button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.75rem' }}>
+              {eventsList.map((evt) => (
+                <div key={evt.id} className="astral-frame" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                  <div>
+                    <div style={{
+                      height: '160px',
+                      backgroundImage: `url(${evt.imageUrl})`,
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center',
+                      marginBottom: '1rem',
+                      borderRadius: 'var(--radius-lg)',
+                      border: '1px solid var(--cosmic-border-dim)',
+                      boxShadow: '0 4px 15px rgba(0,0,0,0.5)'
+                    }} />
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
+                      <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-gold)' }}>
+                        {evt.date} • {evt.time}
+                      </span>
+                      <span className="celestial-pill" style={{ fontSize: '0.65rem' }}>
+                        {evt.featuredBadge || 'Event'}
+                      </span>
+                    </div>
+                    <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', margin: '0.2rem 0 0.5rem', fontWeight: 700 }}>
+                      {evt.title}
+                    </h3>
+                    <p style={{ fontSize: '0.84rem', color: 'var(--cosmic-text-dim)', marginBottom: '1.25rem', lineHeight: '1.55' }}>
+                      {evt.description?.slice(0, 110)}...
+                    </p>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--cosmic-border-dim)', paddingTop: '1rem' }}>
+                    <span className="celestial-pill" style={{ fontSize: '0.68rem', borderColor: evt.isCarousel ? 'var(--cosmic-gold)' : 'var(--cosmic-border-dim)' }}>
+                      {evt.isCarousel ? '★ CAROUSEL ON' : '☆ OFF'}
+                    </span>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => setEditingEvent(evt)}
+                        className="astral-btn astral-btn-ghost astral-btn-pill"
+                        style={{ padding: '0.35rem 0.75rem', fontSize: '0.72rem' }}
+                      >
+                        <Edit3 size={13} />
+                        <span>EDIT</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm(`Hapus acara "${evt.title}"?`)) deleteEvent(evt.id);
+                        }}
+                        className="astral-btn astral-btn-crimson astral-btn-pill"
+                        style={{ padding: '0.35rem 0.65rem', fontSize: '0.72rem' }}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================== */}
+        {/* TAB 4: AGENDA CRUD                                                 */}
+        {/* ================================================================== */}
+        {activeTab === 'agenda' && (
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
+              <div>
+                <span className="cosmic-subtitle">✦ TIMETABLE REPOSITORY</span>
+                <h2 className="cosmic-section-title">MANAJEMEN AGENDA & JADWAL RUTIN</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingAgenda({ day: 'Setiap Senin', title: '', time: '20:00 WIB', host: 'Demigod Herald', sector: '✦-pengumuman-semesta', description: '' })}
+                className="astral-btn astral-btn-gold astral-btn-pill"
+              >
+                <Plus size={15} />
+                <span>TAMBAH AGENDA BARU</span>
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              {agendaList.map((agd) => (
+                <div key={agd.id} className="astral-frame" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.25rem' }}>
+                  <div style={{ flex: 1, minWidth: '280px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.35rem' }}>
+                      <span className="celestial-pill celestial-pill-gold" style={{ fontSize: '0.68rem' }}>
+                        {agd.day}
+                      </span>
+                      <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-cyan-bright)' }}>
+                        {agd.time}
+                      </span>
+                    </div>
+                    <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', margin: '0.2rem 0', fontWeight: 700 }}>
+                      {agd.title}
+                    </h3>
+                    <p style={{ fontSize: '0.86rem', color: 'var(--cosmic-text-dim)', marginBottom: '0.5rem' }}>
+                      {agd.description}
+                    </p>
+                    <div className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-text-muted)' }}>
+                      Tuan Rumah: <strong style={{ color: 'var(--cosmic-silver)' }}>{agd.host}</strong> | Sektor: <span style={{ color: 'var(--cosmic-cyan)' }}>{agd.sector}</span>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '0.65rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => setEditingAgenda(agd)}
+                      className="astral-btn astral-btn-ghost astral-btn-pill"
+                      style={{ padding: '0.45rem 0.95rem', fontSize: '0.75rem' }}
+                    >
+                      <Edit3 size={13} />
+                      <span>EDIT</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (confirm(`Hapus agenda "${agd.title}"?`)) deleteAgendaItem(agd.id);
+                      }}
+                      className="astral-btn astral-btn-crimson astral-btn-pill"
+                      style={{ padding: '0.45rem 0.85rem', fontSize: '0.75rem' }}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================== */}
+        {/* TAB 5: GALLERY CRUD                                                */}
+        {/* ================================================================== */}
+        {activeTab === 'gallery' && (
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
+              <div>
+                <span className="cosmic-subtitle">✦ ARTWORK ARCHIVE</span>
+                <h2 className="cosmic-section-title">MANAJEMEN GALERI ASTRAL</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingGallery({ title: '', author: currentUser?.displayName || 'Arsiparis', category: 'Astral Art', imageUrl: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80', description: '' })}
+                className="astral-btn astral-btn-gold astral-btn-pill"
+              >
+                <Plus size={15} />
+                <span>TAMBAH KARYA / GAMBAR</span>
+              </button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '1.75rem' }}>
+              {galleryList.map((gal) => (
+                <div key={gal.id} className="astral-frame" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                  <div>
+                    <div style={{
+                      height: '175px',
+                      backgroundImage: `url(${gal.imageUrl})`,
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center',
+                      marginBottom: '1rem',
+                      borderRadius: 'var(--radius-lg)',
+                      border: '1px solid var(--cosmic-border-dim)',
+                      boxShadow: '0 4px 15px rgba(0,0,0,0.5)'
+                    }} />
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                      <span className="celestial-pill" style={{ fontSize: '0.66rem' }}>{gal.category}</span>
+                      <span className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--cosmic-text-dim)' }}>Karya: {gal.author}</span>
+                    </div>
+                    <h3 className="font-serif" style={{ fontSize: '1.2rem', color: '#fff', margin: '0.35rem 0 0.5rem', fontWeight: 700 }}>{gal.title}</h3>
+                    <p style={{ fontSize: '0.84rem', color: 'var(--cosmic-text-dim)', marginBottom: '1.25rem', lineHeight: '1.55' }}>{gal.description}</p>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', borderTop: '1px solid var(--cosmic-border-dim)', paddingTop: '0.85rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => setEditingGallery(gal)}
+                      className="astral-btn astral-btn-ghost astral-btn-pill"
+                      style={{ padding: '0.35rem 0.75rem', fontSize: '0.72rem' }}
+                    >
+                      <Edit3 size={13} />
+                      <span>EDIT</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (confirm(`Hapus karya "${gal.title}"?`)) deleteGalleryItem(gal.id);
+                      }}
+                      className="astral-btn astral-btn-crimson astral-btn-pill"
+                      style={{ padding: '0.35rem 0.65rem', fontSize: '0.72rem' }}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================== */}
+        {/* TAB 6: STAFF CRUD & EDIT BIO                                       */}
+        {/* ================================================================== */}
+        {activeTab === 'staff' && (
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
+              <div>
+                <span className="cosmic-subtitle">✦ PANTHEON ROSTER</span>
+                <h2 className="cosmic-section-title">MANAJEMEN DEWAN STAFF & EDIT BIO</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingStaff({ name: '', tier: 'Titan', subRole: 'Event Master', roleTitle: '', responsibility: '', bio: '', avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80', discordTag: 'User#0000', hasGodRole: true, sigil: '✦' })}
+                className="astral-btn astral-btn-gold astral-btn-pill"
+              >
+                <Plus size={15} />
+                <span>TAMBAH STAFF BARU</span>
+              </button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))', gap: '1.75rem' }}>
+              {staffList.map((stf) => (
+                <div key={stf.id} className="astral-frame" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                  <div>
+                    <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', marginBottom: '1.15rem' }}>
+                      <img
+                        src={stf.avatarUrl}
+                        alt={stf.name}
+                        style={{
+                          width: '68px',
+                          height: '68px',
+                          borderRadius: 'var(--radius-pill)',
+                          objectFit: 'cover',
+                          border: '2px solid var(--cosmic-gold)',
+                          boxShadow: '0 0 16px var(--cosmic-gold-glow)'
+                        }}
+                      />
+                      <div>
+                        <span className={`celestial-pill ${stf.tier === 'Primordial' ? 'celestial-pill-gold' : stf.tier === 'Titan' ? '' : 'celestial-pill-purple'}`} style={{ fontSize: '0.66rem', marginBottom: '4px' }}>
+                          {stf.tier} {stf.subRole ? `// ${stf.subRole}` : ''}
+                        </span>
+                        <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', fontWeight: 800 }}>{stf.name}</h3>
+                        <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--cosmic-text-dim)' }}>{stf.roleTitle}</div>
+                      </div>
+                    </div>
+
+                    <div style={{
+                      fontSize: '0.84rem',
+                      color: 'var(--cosmic-silver)',
+                      fontStyle: 'italic',
+                      marginBottom: '0.85rem',
+                      background: 'rgba(8, 16, 40, 0.45)',
+                      padding: '0.65rem 0.95rem',
+                      borderRadius: 'var(--radius-md)',
+                      borderLeft: '3px solid var(--cosmic-gold)'
+                    }}>
+                      &ldquo;{stf.bio}&rdquo;
+                    </div>
+
+                    <div style={{ fontSize: '0.82rem', color: 'var(--cosmic-text-dim)', marginBottom: '1.25rem', lineHeight: '1.5' }}>
+                      <strong style={{ color: '#fff' }}>Tanggung Jawab:</strong> {stf.responsibility}
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--cosmic-border-dim)', paddingTop: '0.85rem' }}>
+                    <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-cyan-bright)' }}>{stf.discordTag}</span>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => setEditingStaff(stf)}
+                        className="astral-btn astral-btn-ghost astral-btn-pill"
+                        style={{ padding: '0.35rem 0.75rem', fontSize: '0.72rem' }}
+                      >
+                        <Edit3 size={13} />
+                        <span>EDIT</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm(`Hapus personel staff "${stf.name}"?`)) deleteStaffMember(stf.id);
+                        }}
+                        className="astral-btn astral-btn-crimson astral-btn-pill"
+                        style={{ padding: '0.35rem 0.65rem', fontSize: '0.72rem' }}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================== */}
+        {/* TAB 7: NEWS CRUD                                                   */}
+        {/* ================================================================== */}
+        {activeTab === 'news' && (
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
+              <div>
+                <span className="cosmic-subtitle">✦ BROADCAST ARCHIVE</span>
+                <h2 className="cosmic-section-title">MANAJEMEN WARTA & PENGUMUMAN RESMI</h2>
+                <div style={{ fontSize: '0.84rem', color: 'var(--cosmic-text-dim)', marginTop: '0.35rem' }}>
+                  Menampilkan warta aktif dalam rentang <strong>{newsTimeFilter === '7d' ? '7 Hari Terakhir' : '30 Hari Terakhir'}</strong> ({filteredAdminNews.length} terbitan)
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                {/* 7hr / 30hr Filter Bar */}
+                <div className="cosmic-tab-bar" style={{ padding: '0.25rem 0.35rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => setNewsTimeFilter('30d')}
+                    className={`cosmic-tab-item ${newsTimeFilter === '30d' ? 'active' : ''}`}
+                    style={{ padding: '0.35rem 0.85rem', fontSize: '0.74rem' }}
+                  >
+                    30 HARI TERAKHIR
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewsTimeFilter('7d')}
+                    className={`cosmic-tab-item ${newsTimeFilter === '7d' ? 'active' : ''}`}
+                    style={{ padding: '0.35rem 0.85rem', fontSize: '0.74rem' }}
+                  >
+                    7 HARI TERAKHIR
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setEditingNews({ title: '', tag: 'MAKLUMAT RESMI', author: currentUser?.displayName || 'Admin Amphoreus', excerpt: '', content: '', imageUrl: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80', isCarousel: true })}
+                  className="astral-btn astral-btn-gold astral-btn-pill"
+                >
+                  <Plus size={15} />
+                  <span>TERBITKAN WARTA BARU</span>
+                </button>
+              </div>
+            </div>
+
+            {filteredAdminNews.length === 0 && (
+              <div className="astral-frame" style={{ textAlign: 'center', padding: '3.5rem 1.5rem', color: 'var(--cosmic-text-muted)', fontFamily: 'var(--cosmic-font-mono)' }}>
+                ✦ TIDAK ADA WARTA DALAM {newsTimeFilter === '7d' ? '7' : '30'} HARI TERAKHIR ✦
+              </div>
+            )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              {filteredAdminNews.map((news) => (
+                <div key={news.id} className="astral-frame" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.25rem' }}>
+                  <div style={{ flex: 1, minWidth: '280px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.35rem' }}>
+                      <span className="celestial-pill celestial-pill-gold" style={{ fontSize: '0.68rem' }}>{news.tag}</span>
+                      <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-text-dim)' }}>{news.date} • Oleh {news.author}</span>
+                      {news.isCarousel && (
+                        <span className="celestial-pill" style={{ fontSize: '0.64rem', borderColor: 'var(--cosmic-gold)', color: 'var(--cosmic-gold-bright)' }}>
+                          ★ BOOMING
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="font-serif" style={{ fontSize: '1.3rem', color: '#fff', margin: '0.2rem 0', fontWeight: 700 }}>{news.title}</h3>
+                    <p style={{ fontSize: '0.86rem', color: 'var(--cosmic-text-dim)' }}>{news.excerpt || news.content?.slice(0, 130)}...</p>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '0.65rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => setEditingNews(news)}
+                      className="astral-btn astral-btn-ghost astral-btn-pill"
+                      style={{ padding: '0.45rem 0.95rem', fontSize: '0.75rem' }}
+                    >
+                      <Edit3 size={13} />
+                      <span>EDIT</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (confirm(`Hapus warta "${news.title}"?`)) deleteNewsItem(news.id);
+                      }}
+                      className="astral-btn astral-btn-crimson astral-btn-pill"
+                      style={{ padding: '0.45rem 0.85rem', fontSize: '0.75rem' }}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================== */}
+        {/* TAB 8: SERVER PROFILE & LORE                                       */}
+        {/* ================================================================== */}
+        {activeTab === 'profile' && (
+          <div className="astral-frame" style={{ maxWidth: '860px', margin: '0 auto', borderRadius: 'var(--radius-2xl)' }}>
+            <div style={{ marginBottom: '2rem', borderBottom: '1px solid var(--cosmic-border-dim)', paddingBottom: '1rem' }}>
+              <span className="cosmic-subtitle">✦ SERVER IDENTITY & LORE CODEX</span>
+              <h2 className="cosmic-section-title" style={{ fontSize: '1.8rem' }}>PENGATURAN PROFIL & LORE SERVER</h2>
+            </div>
+
+            <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: '1.4rem' }}>
+              <div>
+                <label className="cosmic-label">Nama Komunitas Semesta</label>
+                <input
+                  type="text"
+                  className="cosmic-input"
+                  value={profileForm.name}
+                  onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+                  required
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem' }}>
+                <div>
+                  <label className="cosmic-label">Tahun Berdiri (Est.)</label>
+                  <input
+                    type="text"
+                    className="cosmic-input"
+                    value={profileForm.est}
+                    onChange={(e) => setProfileForm({ ...profileForm, est: e.target.value })}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="cosmic-label">Tema Utama Semesta</label>
+                  <input
+                    type="text"
+                    className="cosmic-input"
+                    value={profileForm.theme}
+                    onChange={(e) => setProfileForm({ ...profileForm, theme: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="cosmic-label">Tagline Semesta</label>
+                <input
+                  type="text"
+                  className="cosmic-input"
+                  value={profileForm.tagline}
+                  onChange={(e) => setProfileForm({ ...profileForm, tagline: e.target.value })}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="cosmic-label">Narasi & Lore Lengkap Server</label>
+                <textarea
+                  className="cosmic-textarea"
+                  rows={5}
+                  value={profileForm.lore}
+                  onChange={(e) => setProfileForm({ ...profileForm, lore: e.target.value })}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="cosmic-label">URL Eksternal Gambar Hero (Unsplash / CDN)</label>
+                <input
+                  type="url"
+                  className="cosmic-input"
+                  value={profileForm.heroImageUrl}
+                  onChange={(e) => setProfileForm({ ...profileForm, heroImageUrl: e.target.value })}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="cosmic-label">Koordinat Astrolabe Kosmik</label>
+                <input
+                  type="text"
+                  className="cosmic-input font-mono"
+                  value={profileForm.astrolabeCoordinate}
+                  onChange={(e) => setProfileForm({ ...profileForm, astrolabeCoordinate: e.target.value })}
+                />
+              </div>
+
+              <div>
+                <label className="cosmic-label">Tautan Undangan Discord Server</label>
+                <input
+                  type="url"
+                  className="cosmic-input font-mono"
+                  value={profileForm.discordInviteUrl}
+                  onChange={(e) => setProfileForm({ ...profileForm, discordInviteUrl: e.target.value })}
+                  required
+                />
+              </div>
+
+              <button type="submit" className="astral-btn astral-btn-gold astral-btn-pill" style={{ marginTop: '1rem', padding: '0.9rem' }}>
+                <Sparkles size={16} />
+                <span>SIMPAN PERUBAHAN KE FIRESTORE & DRAF LOKAL</span>
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* ================================================================== */}
+        {/* TAB 9: DISCORD BOT EDITOR & COMMAND CENTER                         */}
+        {/* ================================================================== */}
+        {activeTab === 'bot_editor' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
+            <div style={{ borderBottom: '1px solid var(--cosmic-border-dim)', paddingBottom: '1.25rem' }}>
+              <span className="cosmic-subtitle">✦ DISCORD SENTINEL BOT MASTER EDITOR</span>
+              <h2 className="cosmic-section-title">KONSOL KENDALI & EDITOR BOT DISCORD</h2>
+              <p style={{ color: 'var(--cosmic-text-dim)', fontSize: '0.92rem', marginTop: '0.35rem' }}>
+                Kelola konfigurasi bot, saluran welcome, kartu ucapan selamat datang, pesan terjadwal, relay antar saluran, siaran pengumuman dua arah, dan pengumuman kenaikan pangkat langsung dari dashboard.
+              </p>
+            </div>
+
+            {/* Sub-Section 1: Realtime Bot & Discord Status */}
+            <div className="astral-frame">
+              <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', marginBottom: '1.25rem' }}>
+                Status & Telemetri Bot Terkini
+              </h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem' }}>
+                <div style={{ background: 'rgba(10, 18, 44, 0.7)', padding: '1.2rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--cosmic-border-dim)' }}>
+                  <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--cosmic-text-dim)' }}>CLIENT ID BOT</div>
+                  <div className="font-mono" style={{ fontSize: '0.84rem', color: 'var(--cosmic-cyan-bright)', wordBreak: 'break-all', marginTop: '0.25rem' }}>{botSettings.clientId}</div>
+                </div>
+
+                <div style={{ background: 'rgba(8, 24, 20, 0.7)', padding: '1.2rem', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(52, 211, 153, 0.3)' }}>
+                  <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--cosmic-text-dim)' }}>STATUS SISTEM</div>
+                  <div className="font-mono" style={{ fontSize: '0.84rem', color: 'var(--cosmic-emerald)', marginTop: '0.25rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span className="telemetry-pulse"></span>
+                    <span>ONLINE & LISTENING</span>
+                  </div>
+                </div>
+
+                <div style={{ background: 'rgba(10, 18, 44, 0.7)', padding: '1.2rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--cosmic-border-dim)' }}>
+                  <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--cosmic-text-dim)' }}>SALURAN TERDATA</div>
+                  <div className="font-serif" style={{ fontSize: '1.5rem', color: '#fff', fontWeight: 800, marginTop: '0.2rem' }}>{discordMetrics.channels?.length || 6} Sektor</div>
+                </div>
+
+                <div style={{ background: 'rgba(28, 22, 10, 0.7)', padding: '1.2rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--cosmic-border-gold)' }}>
+                  <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--cosmic-text-dim)' }}>STAFF ROLE GOD</div>
+                  <div className="font-serif" style={{ fontSize: '1.5rem', color: 'var(--cosmic-gold-bright)', fontWeight: 800, marginTop: '0.2rem' }}>{discordMetrics.staffCount} Akun</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Sub-Section 2: Welcome System & Card Editor */}
+            <div className="astral-frame">
+              <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', marginBottom: '1.25rem' }}>
+                Editor Sambutan & Kartu Welcome Member Baru
+              </h3>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem' }}>
+                <div>
+                  <div style={{ marginBottom: '1.25rem' }}>
+                    <label className="cosmic-label">Status Auto-Greet & Welcome Card</label>
+                    <button
+                      type="button"
+                      onClick={() => updateBotConfig({ welcomeEnabled: !botSettings.welcomeEnabled })}
+                      className={`astral-btn astral-btn-pill ${botSettings.welcomeEnabled ? 'astral-btn-gold' : 'astral-btn-ghost'}`}
+                      style={{ padding: '0.55rem 1.25rem' }}
+                    >
+                      {botSettings.welcomeEnabled ? 'SISTEM WELCOME AKTIF ✓' : 'SISTEM WELCOME NONAKTIF'}
+                    </button>
+                  </div>
+
+                  <div style={{ marginBottom: '1.25rem' }}>
+                    <label className="cosmic-label">Saluran Welcome Target (Channel ID)</label>
+                    <input
+                      type="text"
+                      className="cosmic-input font-mono"
+                      value={botSettings.welcomeChannelId || ''}
+                      onChange={(e) => updateBotConfig({ welcomeChannelId: e.target.value })}
+                      placeholder="e.g. 123456789012345681"
+                    />
+                  </div>
+
+                  <div style={{ marginBottom: '1.25rem' }}>
+                    <label className="cosmic-label">Gaya Visual Welcome Card</label>
+                    <select
+                      className="cosmic-select font-mono"
+                      value={botSettings.welcomeCardStyle || 'celestial_astral'}
+                      onChange={(e) => updateBotConfig({ welcomeCardStyle: e.target.value })}
+                    >
+                      <option value="celestial_astral">Celestial Astral (Deep Midnight & Gold Sigils)</option>
+                      <option value="nebula_void">Nebula Void (Cyan & Starlight)</option>
+                      <option value="primordial_crest">Primordial Golden Sovereign</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="cosmic-label">Templat Pesan Sambutan (Gunakan &#123;user&#125; sebagai placeholder)</label>
+                  <textarea
+                    className="cosmic-textarea"
+                    rows={4}
+                    value={botSettings.welcomeMessage || ''}
+                    onChange={(e) => updateBotConfig({ welcomeMessage: e.target.value })}
+                    placeholder="Selamat datang di Amphoreus Universe, {user}!..."
+                  />
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await dispatchDiscordAction('TEST_WELCOME', {
+                        channelId: botSettings.welcomeChannelId,
+                        message: botSettings.welcomeMessage,
+                        style: botSettings.welcomeCardStyle
+                      });
+                      showNotification('✦ Simulasi kartu sambutan dikirim ke bot Discord!');
+                    }}
+                    className="astral-btn astral-btn-ghost astral-btn-pill"
+                    style={{ marginTop: '1rem', width: '100%' }}
+                  >
+                    <span>UJI KIRIM KARTU WELCOME KE DISCORD</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Sub-Section 3: Instant Broadcast to Discord */}
+            <div className="astral-frame">
+              <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', marginBottom: '1.25rem' }}>
+                Siaran Pengumuman Langsung ke Saluran Discord
+              </h3>
+
+              <form onSubmit={handleBroadcastDiscord} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
+                  <div>
+                    <label className="cosmic-label">Pilih Saluran Discord Tujuan</label>
+                    <select
+                      className="cosmic-select font-mono"
+                      value={broadcastForm.channelId}
+                      onChange={(e) => setBroadcastForm({ ...broadcastForm, channelId: e.target.value })}
+                    >
+                      {discordMetrics.channels?.map((ch) => (
+                        <option key={ch.id} value={ch.id}>
+                          #{ch.name} {ch.isSpecial ? '(Khusus)' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="cosmic-label">Judul Pengumuman</label>
+                    <input
+                      type="text"
+                      className="cosmic-input"
+                      value={broadcastForm.title}
+                      onChange={(e) => setBroadcastForm({ ...broadcastForm, title: e.target.value })}
+                      placeholder="e.g. Maklumat Penting Sektor Primordial"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="cosmic-label">Isi Pesan / Pengumuman</label>
+                  <textarea
+                    className="cosmic-textarea"
+                    rows={3}
+                    value={broadcastForm.content}
+                    onChange={(e) => setBroadcastForm({ ...broadcastForm, content: e.target.value })}
+                    placeholder="Tuliskan pesan yang akan dibroadcast oleh bot ke channel discord..."
+                    required
+                  />
+                </div>
+
+                <button type="submit" className="astral-btn astral-btn-gold astral-btn-pill" style={{ alignSelf: 'flex-start', padding: '0.75rem 1.75rem' }}>
+                  <Send size={15} />
+                  <span>KIRIM PENGUMUMAN KE DISCORD</span>
+                </button>
+              </form>
+            </div>
+
+            {/* Sub-Section 4: Scheduled Automated Messages */}
+            <div className="astral-frame">
+              <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', marginBottom: '1.25rem' }}>
+                Pesan Terjadwal & Pengingat Rutin Bot
+              </h3>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem' }}>
+                {/* Form to add scheduled message */}
+                <form onSubmit={handleAddSchedule} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                  <div>
+                    <label className="cosmic-label">Nama Jadwal / Peringatan</label>
+                    <input
+                      type="text"
+                      className="cosmic-input"
+                      value={newSchedule.title}
+                      onChange={(e) => setNewSchedule({ ...newSchedule, title: e.target.value })}
+                      placeholder="e.g. Absensi Malam Mingguan"
+                      required
+                    />
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                    <div>
+                      <label className="cosmic-label">Waktu Kirim (WIB)</label>
+                      <input
+                        type="text"
+                        className="cosmic-input font-mono"
+                        value={newSchedule.time}
+                        onChange={(e) => setNewSchedule({ ...newSchedule, time: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="cosmic-label">Frekuensi</label>
+                      <select
+                        className="cosmic-select font-mono"
+                        value={newSchedule.frequency}
+                        onChange={(e) => setNewSchedule({ ...newSchedule, frequency: e.target.value })}
+                      >
+                        <option value="Daily">Setiap Hari</option>
+                        <option value="Weekly">Setiap Minggu</option>
+                        <option value="Hourly">Setiap Jam</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="cosmic-label">Saluran Discord Target</label>
+                    <select
+                      className="cosmic-select font-mono"
+                      value={newSchedule.channelId}
+                      onChange={(e) => setNewSchedule({ ...newSchedule, channelId: e.target.value })}
+                    >
+                      {discordMetrics.channels?.map((ch) => (
+                        <option key={ch.id} value={ch.id}>#{ch.name}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="cosmic-label">Konten Pesan</label>
+                    <textarea
+                      className="cosmic-textarea"
+                      rows={2}
+                      value={newSchedule.content}
+                      onChange={(e) => setNewSchedule({ ...newSchedule, content: e.target.value })}
+                      placeholder="Isi pesan otomatis yang akan dikirim bot..."
+                      required
+                    />
+                  </div>
+
+                  <button type="submit" className="astral-btn astral-btn-pill" style={{ padding: '0.7rem' }}>
+                    <Plus size={15} />
+                    <span>TAMBAH JADWAL PESAN</span>
+                  </button>
+                </form>
+
+                {/* List of active schedules */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                  <div className="font-mono" style={{ fontSize: '0.75rem', color: 'var(--cosmic-gold)' }}>
+                    DAFTAR JADWAL AKTIF ({botSettings.scheduledMessages?.length || 0}):
+                  </div>
+                  {botSettings.scheduledMessages?.map((sch) => (
+                    <div
+                      key={sch.id}
+                      style={{
+                        background: 'linear-gradient(135deg, rgba(14, 26, 56, 0.7) 0%, rgba(6, 12, 30, 0.85) 100%)',
+                        border: '1px solid var(--cosmic-border-dim)',
+                        borderRadius: 'var(--radius-lg)',
+                        padding: '1rem',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '0.85rem'
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: '0.92rem', color: '#fff', fontWeight: 700 }}>{sch.title}</div>
+                        <div className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-cyan-bright)' }}>
+                          {sch.frequency} pada {sch.time}
+                        </div>
+                        <div style={{ fontSize: '0.8rem', color: 'var(--cosmic-text-dim)', marginTop: '0.25rem' }}>
+                          &ldquo;{sch.content}&rdquo;
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSchedule(sch.id)}
+                        className="astral-btn astral-btn-crimson astral-btn-pill"
+                        style={{ padding: '0.4rem 0.65rem' }}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Sub-Section 5: Channel-to-Channel Message Relay */}
+            <div className="astral-frame">
+              <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', marginBottom: '0.5rem' }}>
+                Relay Pesan Antar Saluran (Channel Forwarder)
+              </h3>
+              <p style={{ fontSize: '0.86rem', color: 'var(--cosmic-text-dim)', marginBottom: '1.5rem' }}>
+                Meneruskan pesan secara otomatis dari satu saluran Discord ke saluran lainnya (misal dari channel pengumuman dewan ke channel satelit publik).
+              </p>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem' }}>
+                <form onSubmit={handleAddRelay} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                  <div>
+                    <label className="cosmic-label">Nama Relay</label>
+                    <input
+                      type="text"
+                      className="cosmic-input"
+                      value={newRelay.name}
+                      onChange={(e) => setNewRelay({ ...newRelay, name: e.target.value })}
+                      placeholder="e.g. Relay Berita ke Sektor Satelit"
+                      required
+                    />
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                    <div>
+                      <label className="cosmic-label">Dari Saluran</label>
+                      <select
+                        className="cosmic-select font-mono"
+                        value={newRelay.fromChannelId}
+                        onChange={(e) => setNewRelay({ ...newRelay, fromChannelId: e.target.value })}
+                      >
+                        {discordMetrics.channels?.map((ch) => (
+                          <option key={ch.id} value={ch.id}>#{ch.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="cosmic-label">Diteruskan Ke Saluran</label>
+                      <select
+                        className="cosmic-select font-mono"
+                        value={newRelay.toChannelId}
+                        onChange={(e) => setNewRelay({ ...newRelay, toChannelId: e.target.value })}
+                      >
+                        {discordMetrics.channels?.map((ch) => (
+                          <option key={ch.id} value={ch.id}>#{ch.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="cosmic-label">Awalan Prefix Pesan</label>
+                    <input
+                      type="text"
+                      className="cosmic-input font-mono"
+                      value={newRelay.prefix}
+                      onChange={(e) => setNewRelay({ ...newRelay, prefix: e.target.value })}
+                    />
+                  </div>
+
+                  <button type="submit" className="astral-btn astral-btn-pill" style={{ padding: '0.7rem' }}>
+                    <Plus size={15} />
+                    <span>AKTIFKAN RELAY SALURAN</span>
+                  </button>
+                </form>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                  <div className="font-mono" style={{ fontSize: '0.75rem', color: 'var(--cosmic-gold)' }}>
+                    DAFTAR RELAY AKTIF ({botSettings.relays?.length || 0}):
+                  </div>
+                  {botSettings.relays?.map((rel) => (
+                    <div
+                      key={rel.id}
+                      style={{
+                        background: 'linear-gradient(135deg, rgba(14, 26, 56, 0.7) 0%, rgba(6, 12, 30, 0.85) 100%)',
+                        border: '1px solid var(--cosmic-border-dim)',
+                        borderRadius: 'var(--radius-lg)',
+                        padding: '1rem',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '0.85rem'
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: '0.92rem', color: '#fff', fontWeight: 700 }}>{rel.name}</div>
+                        <div className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-cyan-bright)' }}>
+                          ID {rel.fromChannelId} ➔ ID {rel.toChannelId}
+                        </div>
+                        <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--cosmic-text-dim)', marginTop: '2px' }}>
+                          Prefix: {rel.prefix}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteRelay(rel.id)}
+                        className="astral-btn astral-btn-crimson astral-btn-pill"
+                        style={{ padding: '0.4rem 0.65rem' }}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Sub-Section 6: Staff Promotion Announcement Dispatcher */}
+            <div className="astral-frame">
+              <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', marginBottom: '1.25rem' }}>
+                Pengumuman Kenaikan Pangkat Member / Staff
+              </h3>
+
+              <form onSubmit={handlePromoteSubmit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
+                <div>
+                  <label className="cosmic-label">Nama Anggota / Username Discord</label>
+                  <input
+                    type="text"
+                    className="cosmic-input"
+                    value={promotionForm.memberName}
+                    onChange={(e) => setPromotionForm({ ...promotionForm, memberName: e.target.value })}
+                    placeholder="e.g. Celestia_Wanderer"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="cosmic-label">Pangkat Sebelumnya</label>
+                  <input
+                    type="text"
+                    className="cosmic-input"
+                    value={promotionForm.oldRole}
+                    onChange={(e) => setPromotionForm({ ...promotionForm, oldRole: e.target.value })}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="cosmic-label">Pangkat Baru Yang Diberikan</label>
+                  <select
+                    className="cosmic-select font-mono"
+                    value={promotionForm.newRole}
+                    onChange={(e) => setPromotionForm({ ...promotionForm, newRole: e.target.value })}
+                  >
+                    <option value="Titan">Titan (Eventmaster / Guardian)</option>
+                    <option value="Demigod">Demigod (Information Herald)</option>
+                    <option value="Primordial">Primordial Council</option>
+                    <option value="GOD">Role GOD</option>
+                    <option value="Honorary Veteran">Honorary Veteran</option>
+                  </select>
+                </div>
+
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label className="cosmic-label">Catatan Jasa / Alasan Promosi</label>
+                  <input
+                    type="text"
+                    className="cosmic-input"
+                    value={promotionForm.note}
+                    onChange={(e) => setPromotionForm({ ...promotionForm, note: e.target.value })}
+                    placeholder="e.g. Atas dedikasi memimpin ekspedisi Void Citadel dan penjagaan keamanan server."
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="astral-btn astral-btn-gold astral-btn-pill"
+                  style={{ gridColumn: '1 / -1', padding: '0.8rem 1.6rem', justifySelf: 'start' }}
+                >
+                  <Award size={16} />
+                  <span>TERBITKAN PROMOSI KE WEBSITE & SIARKAN DI DISCORD</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ================================================================== */}
+      {/* ALL MODAL DIALOGS WITH LUXURY ROUNDED FRAMES                       */}
+      {/* ================================================================== */}
+
+      {/* MODAL: EDIT / CREATE EVENT */}
+      <CosmicModal
+        isOpen={Boolean(editingEvent)}
+        onClose={() => setEditingEvent(null)}
+        title={editingEvent?.id ? 'Edit Acara Galaksi' : 'Tambah Acara Baru'}
+      >
+        {editingEvent && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await saveEvent(editingEvent);
+              setEditingEvent(null);
+              showNotification('✦ Acara berhasil disimpan ke database!');
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}
+          >
+            <div>
+              <label className="cosmic-label">Judul Acara</label>
+              <input
+                type="text"
+                className="cosmic-input"
+                value={editingEvent.title}
+                onChange={(e) => setEditingEvent({ ...editingEvent, title: e.target.value })}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="cosmic-label">Tagline / Subjudul</label>
+              <input
+                type="text"
+                className="cosmic-input"
+                value={editingEvent.tagline}
+                onChange={(e) => setEditingEvent({ ...editingEvent, tagline: e.target.value })}
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div>
+                <label className="cosmic-label">Tanggal (YYYY-MM-DD)</label>
+                <input
+                  type="date"
+                  className="cosmic-input font-mono"
+                  value={editingEvent.date}
+                  onChange={(e) => setEditingEvent({ ...editingEvent, date: e.target.value })}
+                  required
+                />
+              </div>
+              <div>
+                <label className="cosmic-label">Waktu (e.g. 20:00 WIB)</label>
+                <input
+                  type="text"
+                  className="cosmic-input font-mono"
+                  value={editingEvent.time}
+                  onChange={(e) => setEditingEvent({ ...editingEvent, time: e.target.value })}
+                  required
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="cosmic-label">Lokasi / Saluran Sektor</label>
+              <input
+                type="text"
+                className="cosmic-input"
+                value={editingEvent.location}
+                onChange={(e) => setEditingEvent({ ...editingEvent, location: e.target.value })}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="cosmic-label">URL Gambar Eksternal (Unsplash / CDN)</label>
+              <input
+                type="url"
+                className="cosmic-input"
+                value={editingEvent.imageUrl}
+                onChange={(e) => setEditingEvent({ ...editingEvent, imageUrl: e.target.value })}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="cosmic-label">Deskripsi Lengkap Acara</label>
+              <textarea
+                className="cosmic-textarea"
+                rows={3}
+                value={editingEvent.description}
+                onChange={(e) => setEditingEvent({ ...editingEvent, description: e.target.value })}
+                required
+              />
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <input
+                type="checkbox"
+                id="evt-carousel-chk"
+                checked={editingEvent.isCarousel}
+                onChange={(e) => setEditingEvent({ ...editingEvent, isCarousel: e.target.checked })}
+              />
+              <label htmlFor="evt-carousel-chk" className="cosmic-label" style={{ marginBottom: 0, cursor: 'pointer' }}>
+                Tampilkan di Carousel Beranda (Booming Spotlight)
+              </label>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.85rem', marginTop: '1rem' }}>
+              <button
+                type="button"
+                onClick={() => setEditingEvent(null)}
+                className="astral-btn astral-btn-ghost astral-btn-pill"
+              >
+                BATAL
+              </button>
+              <button type="submit" className="astral-btn astral-btn-gold astral-btn-pill">
+                SIMPAN ACARA
+              </button>
+            </div>
+          </form>
+        )}
+      </CosmicModal>
+
+      {/* MODAL: EDIT / CREATE AGENDA */}
+      <CosmicModal
+        isOpen={Boolean(editingAgenda)}
+        onClose={() => setEditingAgenda(null)}
+        title={editingAgenda?.id ? 'Edit Agenda Semesta' : 'Tambah Agenda Baru'}
+      >
+        {editingAgenda && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await saveAgendaItem(editingAgenda);
+              setEditingAgenda(null);
+              showNotification('✦ Agenda berhasil disimpan!');
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}
+          >
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div>
+                <label className="cosmic-label">Hari / Frekuensi</label>
+                <input
+                  type="text"
+                  className="cosmic-input"
+                  value={editingAgenda.day}
+                  onChange={(e) => setEditingAgenda({ ...editingAgenda, day: e.target.value })}
+                  placeholder="e.g. Setiap Senin"
+                  required
+                />
+              </div>
+              <div>
+                <label className="cosmic-label">Waktu Pelaksanaan</label>
+                <input
+                  type="text"
+                  className="cosmic-input font-mono"
+                  value={editingAgenda.time}
+                  onChange={(e) => setEditingAgenda({ ...editingAgenda, time: e.target.value })}
+                  placeholder="e.g. 20:00 WIB"
+                  required
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="cosmic-label">Nama Kegiatan</label>
+              <input
+                type="text"
+                className="cosmic-input"
+                value={editingAgenda.title}
+                onChange={(e) => setEditingAgenda({ ...editingAgenda, title: e.target.value })}
+                required
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div>
+                <label className="cosmic-label">Tuan Rumah / Pemimpin</label>
+                <input
+                  type="text"
+                  className="cosmic-input"
+                  value={editingAgenda.host}
+                  onChange={(e) => setEditingAgenda({ ...editingAgenda, host: e.target.value })}
+                  required
+                />
+              </div>
+              <div>
+                <label className="cosmic-label">Saluran / Sektor</label>
+                <input
+                  type="text"
+                  className="cosmic-input"
+                  value={editingAgenda.sector}
+                  onChange={(e) => setEditingAgenda({ ...editingAgenda, sector: e.target.value })}
+                  required
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="cosmic-label">Uraian Kegiatan</label>
+              <textarea
+                className="cosmic-textarea"
+                rows={3}
+                value={editingAgenda.description}
+                onChange={(e) => setEditingAgenda({ ...editingAgenda, description: e.target.value })}
+                required
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.85rem', marginTop: '1rem' }}>
+              <button
+                type="button"
+                onClick={() => setEditingAgenda(null)}
+                className="astral-btn astral-btn-ghost astral-btn-pill"
+              >
+                BATAL
+              </button>
+              <button type="submit" className="astral-btn astral-btn-gold astral-btn-pill">
+                SIMPAN AGENDA
+              </button>
+            </div>
+          </form>
+        )}
+      </CosmicModal>
+
+      {/* MODAL: EDIT / CREATE GALLERY */}
+      <CosmicModal
+        isOpen={Boolean(editingGallery)}
+        onClose={() => setEditingGallery(null)}
+        title={editingGallery?.id ? 'Edit Arsip Galeri' : 'Tambah Arsip Galeri'}
+      >
+        {editingGallery && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await saveGalleryItem(editingGallery);
+              setEditingGallery(null);
+              showNotification('✦ Karya galeri berhasil disimpan!');
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}
+          >
+            <div>
+              <label className="cosmic-label">Judul Karya / Tangkapan</label>
+              <input
+                type="text"
+                className="cosmic-input"
+                value={editingGallery.title}
+                onChange={(e) => setEditingGallery({ ...editingGallery, title: e.target.value })}
+                required
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div>
+                <label className="cosmic-label">Arsiparis / Pembuat</label>
+                <input
+                  type="text"
+                  className="cosmic-input"
+                  value={editingGallery.author}
+                  onChange={(e) => setEditingGallery({ ...editingGallery, author: e.target.value })}
+                  required
+                />
+              </div>
+              <div>
+                <label className="cosmic-label">Kategori</label>
+                <input
+                  type="text"
+                  className="cosmic-input"
+                  value={editingGallery.category}
+                  onChange={(e) => setEditingGallery({ ...editingGallery, category: e.target.value })}
+                  placeholder="Architecture / Deep Space / Art"
+                  required
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="cosmic-label">URL Eksternal Gambar (Unsplash / CDN)</label>
+              <input
+                type="url"
+                className="cosmic-input"
+                value={editingGallery.imageUrl}
+                onChange={(e) => setEditingGallery({ ...editingGallery, imageUrl: e.target.value })}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="cosmic-label">Keterangan Karya</label>
+              <textarea
+                className="cosmic-textarea"
+                rows={3}
+                value={editingGallery.description}
+                onChange={(e) => setEditingGallery({ ...editingGallery, description: e.target.value })}
+                required
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.85rem', marginTop: '1rem' }}>
+              <button
+                type="button"
+                onClick={() => setEditingGallery(null)}
+                className="astral-btn astral-btn-ghost astral-btn-pill"
+              >
+                BATAL
+              </button>
+              <button type="submit" className="astral-btn astral-btn-gold astral-btn-pill">
+                SIMPAN KARYA
+              </button>
+            </div>
+          </form>
+        )}
+      </CosmicModal>
+
+      {/* MODAL: EDIT / CREATE STAFF & BIO */}
+      <CosmicModal
+        isOpen={Boolean(editingStaff)}
+        onClose={() => setEditingStaff(null)}
+        title={editingStaff?.id ? 'Edit Profil & Bio Staff' : 'Tambah Anggota Staff'}
+      >
+        {editingStaff && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await saveStaffMember(editingStaff);
+              setEditingStaff(null);
+              showNotification('✦ Profil dan bio staff berhasil diperbarui!');
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}
+          >
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div>
+                <label className="cosmic-label">Nama Lengkap / Panggilan</label>
+                <input
+                  type="text"
+                  className="cosmic-input"
+                  value={editingStaff.name}
+                  onChange={(e) => setEditingStaff({ ...editingStaff, name: e.target.value })}
+                  required
+                />
+              </div>
+              <div>
+                <label className="cosmic-label">Tingkat Tier</label>
+                <select
+                  className="cosmic-select font-mono"
+                  value={editingStaff.tier}
+                  onChange={(e) => setEditingStaff({ ...editingStaff, tier: e.target.value })}
+                >
+                  <option value="Primordial">Primordial (Role Tertinggi)</option>
+                  <option value="Titan">Titan (Eventmaker / Guardian)</option>
+                  <option value="Demigod">Demigod (Information Herald)</option>
+                  <option value="Honorary">Honorary Cadre</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="cosmic-label">Bio / Kata-kata Mutiara Admin</label>
+              <textarea
+                className="cosmic-textarea"
+                rows={2}
+                value={editingStaff.bio}
+                onChange={(e) => setEditingStaff({ ...editingStaff, bio: e.target.value })}
+                placeholder="Kata-kata filosofis atau visi admin..."
+                required
+              />
+            </div>
+
+            <div>
+              <label className="cosmic-label">Tugas & Otoritas di Server</label>
+              <textarea
+                className="cosmic-textarea"
+                rows={2}
+                value={editingStaff.responsibility}
+                onChange={(e) => setEditingStaff({ ...editingStaff, responsibility: e.target.value })}
+                placeholder="Uraian tanggung jawab operasional staff..."
+                required
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1rem' }}>
+              <div>
+                <label className="cosmic-label">URL Avatar Eksternal</label>
+                <input
+                  type="url"
+                  className="cosmic-input"
+                  value={editingStaff.avatarUrl}
+                  onChange={(e) => setEditingStaff({ ...editingStaff, avatarUrl: e.target.value })}
+                  required
+                />
+              </div>
+              <div>
+                <label className="cosmic-label">Discord Tag</label>
+                <input
+                  type="text"
+                  className="cosmic-input font-mono"
+                  value={editingStaff.discordTag}
+                  onChange={(e) => setEditingStaff({ ...editingStaff, discordTag: e.target.value })}
+                  required
+                />
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <input
+                type="checkbox"
+                id="stf-god-chk"
+                checked={editingStaff.hasGodRole}
+                onChange={(e) => setEditingStaff({ ...editingStaff, hasGodRole: e.target.checked })}
+              />
+              <label htmlFor="stf-god-chk" className="cosmic-label" style={{ marginBottom: 0, cursor: 'pointer' }}>
+                Memiliki Role &apos;GOD&apos; di Server Discord
+              </label>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.85rem', marginTop: '1rem' }}>
+              <button
+                type="button"
+                onClick={() => setEditingStaff(null)}
+                className="astral-btn astral-btn-ghost astral-btn-pill"
+              >
+                BATAL
+              </button>
+              <button type="submit" className="astral-btn astral-btn-gold astral-btn-pill">
+                SIMPAN STAFF
+              </button>
+            </div>
+          </form>
+        )}
+      </CosmicModal>
+
+      {/* MODAL: EDIT / CREATE NEWS */}
+      <CosmicModal
+        isOpen={Boolean(editingNews)}
+        onClose={() => setEditingNews(null)}
+        title={editingNews?.id ? 'Edit Warta Resmi' : 'Terbitkan Warta Baru'}
+      >
+        {editingNews && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await saveNewsItem(editingNews, true);
+              setEditingNews(null);
+              showNotification('✦ Warta berhasil diterbitkan dan disiarkan ke antrian Discord!');
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}
+          >
+            <div>
+              <label className="cosmic-label">Judul Warta / Pengumuman</label>
+              <input
+                type="text"
+                className="cosmic-input"
+                value={editingNews.title}
+                onChange={(e) => setEditingNews({ ...editingNews, title: e.target.value })}
+                required
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div>
+                <label className="cosmic-label">Kategori / Tag Warta</label>
+                <input
+                  type="text"
+                  className="cosmic-input"
+                  value={editingNews.tag}
+                  onChange={(e) => setEditingNews({ ...editingNews, tag: e.target.value })}
+                  placeholder="e.g. MAKLUMAT RESMI / PATCH NOTES"
+                  required
+                />
+              </div>
+              <div>
+                <label className="cosmic-label">Penulis</label>
+                <input
+                  type="text"
+                  className="cosmic-input"
+                  value={editingNews.author}
+                  onChange={(e) => setEditingNews({ ...editingNews, author: e.target.value })}
+                  required
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="cosmic-label">Ringkasan Singkat (Excerpt)</label>
+              <input
+                type="text"
+                className="cosmic-input"
+                value={editingNews.excerpt}
+                onChange={(e) => setEditingNews({ ...editingNews, excerpt: e.target.value })}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="cosmic-label">Isi Lengkap Pengumuman</label>
+              <textarea
+                className="cosmic-textarea"
+                rows={4}
+                value={editingNews.content}
+                onChange={(e) => setEditingNews({ ...editingNews, content: e.target.value })}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="cosmic-label">URL Eksternal Gambar Headline (Opsional)</label>
+              <input
+                type="url"
+                className="cosmic-input"
+                value={editingNews.imageUrl || ''}
+                onChange={(e) => setEditingNews({ ...editingNews, imageUrl: e.target.value })}
+              />
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <input
+                type="checkbox"
+                id="news-carousel-chk"
+                checked={editingNews.isCarousel}
+                onChange={(e) => setEditingNews({ ...editingNews, isCarousel: e.target.checked })}
+              />
+              <label htmlFor="news-carousel-chk" className="cosmic-label" style={{ marginBottom: 0, cursor: 'pointer' }}>
+                Tampilkan di Carousel Beranda (Booming Warta)
+              </label>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.85rem', marginTop: '1rem' }}>
+              <button
+                type="button"
+                onClick={() => setEditingNews(null)}
+                className="astral-btn astral-btn-ghost astral-btn-pill"
+              >
+                BATAL
+              </button>
+              <button type="submit" className="astral-btn astral-btn-gold astral-btn-pill">
+                TERBITKAN & SIARKAN
+              </button>
+            </div>
+          </form>
+        )}
+      </CosmicModal>
+    </div>
+  );
+}

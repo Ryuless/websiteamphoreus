@@ -1,0 +1,127 @@
+import { collection, query, where, onSnapshot, doc, updateDoc } from "firebase/firestore";
+import { EmbedBuilder } from "discord.js";
+import { db } from "../firebase.js";
+
+/**
+ * Listens to `discord_actions` from the website Admin Dashboard in realtime.
+ * Handles:
+ * - SEND_MESSAGE: Send custom message to specified channel
+ * - BROADCAST_ANNOUNCEMENT: Post announcement to public or admin channels
+ * - ANNOUNCE_PROMOTION: Post staff rank promotion to Discord
+ * - TEST_WELCOME: Test welcome card generation in welcome channel
+ */
+export function startActionListener(client) {
+  try {
+    const actionsQuery = query(
+      collection(db, "discord_actions"),
+      where("status", "in", ["QUEUED", "PENDING"])
+    );
+
+    console.log("[ActionListener] Listening for realtime admin dashboard commands...");
+
+    onSnapshot(actionsQuery, async (snapshot) => {
+      for (const change of snapshot.docChanges()) {
+        if (change.type === "added" || change.type === "modified") {
+          const actionDoc = change.doc;
+          const actionData = actionDoc.data();
+
+          if (actionData.status === "COMPLETED") continue;
+
+          console.log(`[ActionListener] Executing incoming dashboard action: ${actionData.type}`);
+
+          try {
+            await handleActionExecution(client, actionData);
+            await updateDoc(doc(db, "discord_actions", actionDoc.id), {
+              status: "COMPLETED",
+              executedAt: new Date().toISOString()
+            });
+          } catch (err) {
+            console.error(`[ActionListener Error] Failed to execute ${actionData.type}:`, err);
+            await updateDoc(doc(db, "discord_actions", actionDoc.id), {
+              status: "FAILED",
+              error: err.message
+            });
+          }
+        }
+      }
+    }, (err) => {
+      console.warn("[ActionListener] Snapshot listener note:", err.message);
+    });
+  } catch (err) {
+    console.warn("[ActionListener Error]:", err.message);
+  }
+}
+
+async function handleActionExecution(client, action) {
+  const { type, payload } = action;
+
+  if (type === "SEND_MESSAGE") {
+    const channel = client.channels.cache.get(payload.channelId);
+    if (channel && channel.isTextBased()) {
+      await channel.send(payload.content);
+    }
+  } else if (type === "BROADCAST_ANNOUNCEMENT") {
+    // Post announcement to target channel or public announcement channel
+    const targetChannel = payload.targetChannelId 
+      ? client.channels.cache.get(payload.targetChannelId)
+      : client.channels.cache.find(c => c.name.includes("pengumuman") || c.name.includes("announce"));
+
+    if (targetChannel && targetChannel.isTextBased()) {
+      const embed = new EmbedBuilder()
+        .setColor(0xCFA853)
+        .setTitle(`✦ MAKLUMAT RESMI: ${payload.title} ✦`)
+        .setDescription(payload.content)
+        .setAuthor({ name: `Diumumkan oleh: ${payload.author || "Dewan Primordial"}` })
+        .setFooter({ text: "Amphoreus Universe Official Broadcast" })
+        .setTimestamp();
+
+      if (payload.imageUrl) {
+        embed.setImage(payload.imageUrl);
+      }
+
+      await targetChannel.send({ embeds: [embed] });
+    }
+  } else if (type === "ANNOUNCE_PROMOTION") {
+    // Announce promotion to promotion channel or announcements
+    const channel = client.channels.cache.find(
+      c => c.name.includes("promosi") || c.name.includes("pengumuman") || c.name.includes("announce") || c.name.includes("general")
+    );
+
+    if (channel && channel.isTextBased()) {
+      const embed = new EmbedBuilder()
+        .setColor(0x38BDF8)
+        .setTitle("✦ MAKLUMAT KENAIKAN PANGKAT KOSMIK ✦")
+        .setDescription(
+          `Dengan rahmat dan mandat dewan penguasa Amphoreus Universe, pengembara **${payload.memberName}** secara resmi telah dinaikkan tingkatnya!\n\n` +
+          `**Pangkat Sebelumnya:** \`${payload.oldRole}\`\n` +
+          `**Pangkat Baru:** **${payload.newRole}**\n\n` +
+          (payload.note ? `*Catatan Dewan:* &ldquo;${payload.note}&rdquo;\n\n` : "") +
+          `Ditetapkan oleh: **${payload.promotedBy}**`
+        )
+        .setImage("https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1000&q=80")
+        .setTimestamp();
+
+      await channel.send({
+        content: `🎉 Selamat kepada <@${payload.memberId || payload.memberName}> atas kenaikan pangkat!`,
+        embeds: [embed]
+      });
+    }
+  } else if (type === "TEST_WELCOME") {
+    const channel = payload.channelId
+      ? client.channels.cache.get(payload.channelId)
+      : client.channels.cache.find(c => c.name.includes("welcome") || c.name.includes("gerbang"));
+
+    if (channel && channel.isTextBased()) {
+      const embed = new EmbedBuilder()
+        .setColor(0xCFA853)
+        .setTitle("✦ [UJI COBA KARTU SAMBUTAN KOSMIK] ✦")
+        .setDescription(
+          payload.message?.replace(/{user}/g, "@SimulatedTraveler") || "Selamat datang di Amphoreus Universe!"
+        )
+        .setImage("https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=1000&q=80")
+        .setFooter({ text: "Simulasi dari Admin Dashboard Website" });
+
+      await channel.send({ embeds: [embed] });
+    }
+  }
+}

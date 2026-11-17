@@ -1,0 +1,841 @@
+/* ==========================================================================
+   AMPHOREUS UNIVERSE — HIGH-AESTHETIC CELESTIAL DESIGN SYSTEM (NON-FLAT)
+   Modern Luxury Glassmorphism • Organic Rounded Geometry • Dimensional Glow
+   ========================================================================== */
+
+:root {
+  /* Cosmic Void & Deep Space Dimensions */
+  --cosmic-void: #02050e;
+  --cosmic-abyss: #050a18;
+  --cosmic-deep: #081026;
+  --cosmic-surface: rgba(11, 20, 44, 0.72);
+  --cosmic-surface-elevated: rgba(16, 29, 64, 0.85);
+  --cosmic-glass: rgba(13, 23, 50, 0.65);
+  --cosmic-glass-active: rgba(22, 38, 80, 0.85);
+
+  /* Hairlines & Luminous Borders */
+  --cosmic-border-dim: rgba(56, 189, 248, 0.14);
+  --cosmic-border-mid: rgba(56, 189, 248, 0.28);
+  --cosmic-border-bright: rgba(56, 189, 248, 0.65);
+  --cosmic-border-gold: rgba(229, 190, 89, 0.35);
+  --cosmic-border-gold-bright: rgba(253, 224, 71, 0.6);
+  --cosmic-hairline: rgba(56, 189, 248, 0.15);
+  --cosmic-hairline-bright: rgba(56, 189, 248, 0.4);
+
+  /* Celestial Colors & Radiant Spectral Energies */
+  --cosmic-gold: #e5be59;
+  --cosmic-gold-bright: #fde047;
+  --cosmic-gold-glow: rgba(229, 190, 89, 0.4);
+  --cosmic-gold-muted: rgba(229, 190, 89, 0.2);
+  --cosmic-cyan: #38bdf8;
+  --cosmic-cyan-bright: #7dd3fc;
+  --cosmic-cyan-glow: rgba(56, 189, 248, 0.45);
+  --cosmic-cyan-muted: rgba(56, 189, 248, 0.2);
+  --cosmic-purple: #c084fc;
+  --cosmic-purple-glow: rgba(192, 132, 252, 0.35);
+  --cosmic-silver: #f1f5f9;
+  --cosmic-text-dim: #94a3b8;
+  --cosmic-text-muted: #64748b;
+  --cosmic-crimson: #fb7185;
+  --cosmic-crimson-glow: rgba(251, 113, 133, 0.4);
+  --cosmic-emerald: #34d399;
+  --cosmic-emerald-glow: rgba(52, 211, 153, 0.35);
+
+  /* Typography */
+  --cosmic-font-serif: 'Cinzel', serif;
+  --cosmic-font-sans: 'Outfit', sans-serif;
+  --cosmic-font-mono: 'JetBrains Mono', monospace;
+
+  /* Border Radius Tokens (Non-Flat, Elegant, Modern Curvature) */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+  --radius-pill: 9999px;
+
+  /* Dimensional Shadows (Rich Non-Flat Depth with Inset Rim Light) */
+  --shadow-celestial-sm: 0 4px 18px -2px rgba(0, 0, 0, 0.65), 0 0 16px -4px var(--cosmic-border-dim), inset 0 1px 1px 0 rgba(255, 255, 255, 0.12);
+  --shadow-celestial-md: 0 12px 32px -4px rgba(0, 0, 0, 0.75), 0 0 25px -3px var(--cosmic-cyan-glow), inset 0 1px 1px 0 rgba(255, 255, 255, 0.18);
+  --shadow-celestial-gold: 0 12px 35px -5px rgba(0, 0, 0, 0.8), 0 0 30px -4px var(--cosmic-gold-glow), inset 0 1px 1px 0 rgba(255, 255, 255, 0.22);
+  --shadow-celestial-hover: 0 22px 50px -10px rgba(0, 0, 0, 0.9), 0 0 35px -2px var(--cosmic-cyan-glow), inset 0 1px 2px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* ==========================================================================
+   GLOBAL RESET & SCROLLBAR SUPPRESSION (TETAP BISA DI-SCROLL)
+   ========================================================================== */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Hilangkan scroll bar di seluruh elemen namun tetap 100% bisa di-scroll */
+html,
+body,
+*,
+*::before,
+*::after {
+  scrollbar-width: none !important; /* Firefox */
+  -ms-overflow-style: none !important; /* IE & Edge */
+}
+
+::-webkit-scrollbar {
+  width: 0px !important;
+  height: 0px !important;
+  display: none !important; /* Chrome, Safari, Opera */
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--cosmic-void);
+}
+
+body.celestial-body {
+  background-color: var(--cosmic-void);
+  color: var(--cosmic-silver);
+  font-family: var(--cosmic-font-sans);
+  overflow-x: hidden;
+  overflow-y: auto;
+  min-height: 100vh;
+  position: relative;
+  letter-spacing: 0.015em;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(56, 189, 248, 0.12), transparent),
+    radial-gradient(ellipse 60% 40% at 80% 40%, rgba(212, 175, 55, 0.06), transparent),
+    radial-gradient(ellipse 50% 50% at 20% 70%, rgba(168, 85, 247, 0.05), transparent);
+  background-attachment: fixed;
+}
+
+/* Background Cosmic Canvas Container (PRESERVED) */
+#cosmic-star-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Main Content Layer */
+.celestial-root {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* ==========================================================================
+   ASTRAL FRAMES — LUXURIOUS, DIMENSIONAL, ROUNDED NON-FLAT CARDS
+   ========================================================================== */
+
+.astral-frame {
+  position: relative;
+  background: linear-gradient(145deg, rgba(14, 25, 54, 0.75) 0%, rgba(6, 12, 28, 0.88) 100%);
+  border: 1px solid var(--cosmic-border-dim);
+  border-radius: var(--radius-xl);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  padding: 2rem;
+  box-shadow: var(--shadow-celestial-sm);
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+/* Beveled Glass Highlight along top border */
+.astral-frame::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.3) 50%, transparent 100%);
+  pointer-events: none;
+}
+
+/* Corner Astral Star Rune */
+.astral-frame::before {
+  content: '✦';
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  font-size: 11px;
+  color: var(--cosmic-cyan);
+  line-height: 1;
+  text-shadow: 0 0 10px var(--cosmic-cyan-glow);
+  opacity: 0.75;
+  pointer-events: none;
+  transition: all 0.3s ease;
+}
+
+.astral-frame:hover {
+  transform: translateY(-5px) scale(1.008);
+  border-color: var(--cosmic-border-mid);
+  box-shadow: var(--shadow-celestial-hover);
+}
+
+.astral-frame:hover::before {
+  opacity: 1;
+  color: var(--cosmic-gold);
+  text-shadow: 0 0 15px var(--cosmic-gold-glow);
+  transform: rotate(45deg);
+}
+
+/* Astral Frame Gold Variant */
+.astral-frame-gold {
+  border-color: var(--cosmic-border-gold);
+  background: linear-gradient(145deg, rgba(28, 22, 10, 0.75) 0%, rgba(12, 16, 32, 0.9) 100%);
+  box-shadow: var(--shadow-celestial-gold);
+  border-radius: var(--radius-xl);
+}
+
+.astral-frame-gold:hover {
+  border-color: var(--cosmic-gold);
+  box-shadow: 0 22px 50px -10px rgba(0, 0, 0, 0.92), 0 0 40px -2px var(--cosmic-gold-glow);
+}
+
+/* ==========================================================================
+   NAVIGATION BAR (MODERN SLEEK FLOATING ISLAND / GLASS BRIDGE)
+   ========================================================================== */
+
+.astral-nav {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(3, 7, 18, 0.78);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border-bottom: 1px solid var(--cosmic-border-dim);
+  box-shadow: 0 12px 35px -5px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: all 0.3s ease;
+}
+
+.astral-nav-inner {
+  max-width: 1420px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.85rem;
+  gap: 1.5rem;
+}
+
+/* Brand Crest with Rounded Holographic Sigil */
+.brand-crest {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.25s ease;
+  user-select: none;
+}
+
+.brand-crest:hover {
+  transform: scale(1.025);
+}
+
+.brand-sigil {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--cosmic-cyan);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--cosmic-font-serif);
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: var(--cosmic-cyan-bright);
+  position: relative;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.25) 0%, rgba(8, 16, 42, 0.95) 100%);
+  box-shadow: 0 4px 18px -2px rgba(0, 0, 0, 0.6), 0 0 22px -3px var(--cosmic-cyan-glow), inset 0 1px 1px 0 rgba(255, 255, 255, 0.3);
+  transition: all 0.3s ease;
+}
+
+.brand-crest:hover .brand-sigil {
+  border-color: var(--cosmic-gold);
+  color: var(--cosmic-gold-bright);
+  box-shadow: 0 0 25px var(--cosmic-gold-glow), inset 0 1px 1px 0 rgba(255, 255, 255, 0.4);
+  transform: rotate(6deg);
+}
+
+.brand-title {
+  font-family: var(--cosmic-font-serif);
+  font-size: 1.18rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  text-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+}
+
+.brand-subtitle {
+  font-family: var(--cosmic-font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.24em;
+  color: var(--cosmic-gold);
+  text-transform: uppercase;
+  margin-top: 2px;
+  text-shadow: 0 0 10px var(--cosmic-gold-glow);
+}
+
+/* Nav Menu Container */
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  list-style: none;
+  background: rgba(8, 16, 38, 0.55);
+  border: 1px solid var(--cosmic-border-dim);
+  border-radius: var(--radius-pill);
+  padding: 0.35rem 0.55rem;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4), 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.nav-item {
+  position: relative;
+}
+
+.nav-item a {
+  text-decoration: none;
+  font-family: var(--cosmic-font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--cosmic-text-dim);
+  padding: 0.5rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: var(--radius-pill);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+}
+
+.nav-item a:hover {
+  color: #fff;
+  background: rgba(56, 189, 248, 0.12);
+  text-shadow: 0 0 12px rgba(255, 255, 255, 0.5);
+  transform: translateY(-1px);
+}
+
+.nav-item a.active {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.28) 0%, rgba(14, 30, 72, 0.9) 100%);
+  border: 1px solid var(--cosmic-border-bright);
+  box-shadow: 0 2px 14px -2px var(--cosmic-cyan-glow), inset 0 1px 1px 0 rgba(255, 255, 255, 0.2);
+  text-shadow: 0 0 14px var(--cosmic-cyan-glow);
+}
+
+/* Nav Action CTA Pill (e.g. Join Discord / Status) */
+.nav-cta-btn {
+  font-family: var(--cosmic-font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #030712;
+  background: linear-gradient(135deg, var(--cosmic-gold-bright) 0%, var(--cosmic-gold) 100%);
+  padding: 0.55rem 1.25rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-shadow: 0 4px 18px -2px rgba(0, 0, 0, 0.6), 0 0 20px -3px var(--cosmic-gold-glow), inset 0 1px 1px 0 rgba(255, 255, 255, 0.5);
+  transition: all 0.25s ease;
+}
+
+.nav-cta-btn:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 6px 24px -2px rgba(0, 0, 0, 0.7), 0 0 30px var(--cosmic-gold-glow);
+}
+
+/* Telemetry Top Bar */
+.telemetry-ticker {
+  background: rgba(4, 8, 20, 0.95);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.08);
+  font-family: var(--cosmic-font-mono);
+  font-size: 0.72rem;
+  padding: 0.4rem 1.85rem;
+  color: var(--cosmic-text-muted);
+}
+
+.telemetry-inner {
+  max-width: 1420px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+}
+
+.telemetry-left {
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+}
+
+.telemetry-pulse {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--cosmic-emerald);
+  box-shadow: 0 0 10px var(--cosmic-emerald), 0 0 20px var(--cosmic-emerald);
+  margin-right: 0.45rem;
+  animation: pulseBeacon 1.8s infinite ease-in-out;
+}
+
+@keyframes pulseBeacon {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
+
+/* ==========================================================================
+   BUTTONS & TACTILE CONTROLS (NON-FLAT, METALLIC & GLOWING WITH RADIUS)
+   ========================================================================== */
+
+.astral-btn {
+  font-family: var(--cosmic-font-sans);
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.72rem 1.55rem;
+  border: 1px solid var(--cosmic-cyan);
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.2) 0%, rgba(10, 22, 54, 0.9) 100%);
+  color: var(--cosmic-cyan-bright);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  box-shadow: 0 4px 18px -2px rgba(0, 0, 0, 0.55), 0 0 18px -3px var(--cosmic-cyan-glow), inset 0 1px 1px 0 rgba(255, 255, 255, 0.25);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  text-decoration: none;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+}
+
+.astral-btn::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.12), transparent);
+  transform: rotate(45deg);
+  transition: transform 0.6s ease;
+  pointer-events: none;
+}
+
+.astral-btn:hover {
+  background: linear-gradient(135deg, var(--cosmic-cyan) 0%, #0284c7 100%);
+  color: #020617;
+  border-color: var(--cosmic-cyan-bright);
+  box-shadow: 0 8px 28px -4px rgba(0, 0, 0, 0.75), 0 0 32px var(--cosmic-cyan-glow);
+  transform: translateY(-2px) scale(1.015);
+}
+
+.astral-btn:hover::after {
+  transform: rotate(45deg) translate(50%, 50%);
+}
+
+.astral-btn:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* Gold Variant */
+.astral-btn-gold {
+  border-color: var(--cosmic-gold);
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(229, 190, 89, 0.25) 0%, rgba(20, 24, 48, 0.9) 100%);
+  color: var(--cosmic-gold-bright);
+  box-shadow: 0 4px 18px -2px rgba(0, 0, 0, 0.55), 0 0 18px -3px var(--cosmic-gold-glow), inset 0 1px 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.astral-btn-gold:hover {
+  background: linear-gradient(135deg, var(--cosmic-gold) 0%, #b89230 100%);
+  color: #030712;
+  border-color: var(--cosmic-gold-bright);
+  box-shadow: 0 8px 28px -4px rgba(0, 0, 0, 0.75), 0 0 35px var(--cosmic-gold-glow);
+}
+
+/* Ghost / Obsidian Variant */
+.astral-btn-ghost {
+  border-color: var(--cosmic-border-mid);
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(15, 26, 56, 0.65) 0%, rgba(6, 12, 28, 0.88) 100%);
+  color: var(--cosmic-silver);
+  box-shadow: 0 4px 15px -3px rgba(0, 0, 0, 0.6), inset 0 1px 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.astral-btn-ghost:hover {
+  border-color: var(--cosmic-cyan);
+  background: linear-gradient(135deg, rgba(30, 48, 96, 0.85) 0%, rgba(10, 20, 48, 0.98) 100%);
+  color: #fff;
+  box-shadow: 0 6px 22px -3px rgba(0, 0, 0, 0.7), 0 0 22px var(--cosmic-cyan-glow);
+}
+
+/* Crimson Variant */
+.astral-btn-crimson {
+  border-color: var(--cosmic-crimson);
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(251, 113, 133, 0.22) 0%, rgba(18, 10, 26, 0.9) 100%);
+  color: #fecdd3;
+  box-shadow: 0 4px 16px -3px rgba(0, 0, 0, 0.6), 0 0 16px rgba(251, 113, 133, 0.3), inset 0 1px 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.astral-btn-crimson:hover {
+  background: linear-gradient(135deg, var(--cosmic-crimson) 0%, #e11d48 100%);
+  color: #fff;
+  border-color: #fda4af;
+  box-shadow: 0 8px 28px rgba(251, 113, 133, 0.55);
+}
+
+/* Emerald Variant */
+.astral-btn-emerald {
+  border-color: var(--cosmic-emerald);
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(52, 211, 153, 0.22) 0%, rgba(8, 20, 28, 0.9) 100%);
+  color: #6ee7b7;
+  box-shadow: 0 4px 16px -3px rgba(0, 0, 0, 0.6), 0 0 16px rgba(52, 211, 153, 0.3), inset 0 1px 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.astral-btn-emerald:hover {
+  background: linear-gradient(135deg, var(--cosmic-emerald) 0%, #059669 100%);
+  color: #022c22;
+  border-color: #a7f3d0;
+  box-shadow: 0 8px 28px rgba(52, 211, 153, 0.55);
+}
+
+/* Pill Button Modifier */
+.astral-btn-pill {
+  border-radius: var(--radius-pill) !important;
+}
+
+/* ==========================================================================
+   SEGMENTED CONTROL & TAB MENUS (ADMIN & PAGE FILTERS)
+   ========================================================================== */
+
+.cosmic-tab-bar {
+  display: flex;
+  gap: 0.5rem;
+  background: rgba(8, 16, 38, 0.65);
+  border: 1px solid var(--cosmic-border-dim);
+  border-radius: var(--radius-xl);
+  padding: 0.45rem;
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5), 0 4px 18px rgba(0, 0, 0, 0.4);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.cosmic-tab-item {
+  font-family: var(--cosmic-font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 0.55rem 1.15rem;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--cosmic-text-dim);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.22s ease;
+  user-select: none;
+}
+
+.cosmic-tab-item:hover {
+  color: #fff;
+  background: rgba(56, 189, 248, 0.1);
+  transform: translateY(-1px);
+}
+
+.cosmic-tab-item.active {
+  color: #030712;
+  background: linear-gradient(135deg, var(--cosmic-gold-bright) 0%, var(--cosmic-gold) 100%);
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: 0 4px 18px -2px rgba(0, 0, 0, 0.6), 0 0 22px var(--cosmic-gold-glow), inset 0 1px 1px 0 rgba(255, 255, 255, 0.6);
+  font-weight: 700;
+}
+
+.cosmic-tab-item.active-cyan {
+  color: #020617;
+  background: linear-gradient(135deg, var(--cosmic-cyan-bright) 0%, var(--cosmic-cyan) 100%);
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: 0 4px 18px -2px rgba(0, 0, 0, 0.6), 0 0 22px var(--cosmic-cyan-glow), inset 0 1px 1px 0 rgba(255, 255, 255, 0.6);
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   FORM INPUTS, MODALS & DIALOGS (TACTILE, ROUNDED & GLOWING)
+   ========================================================================== */
+
+.cosmic-input,
+.cosmic-select,
+.cosmic-textarea {
+  width: 100%;
+  background: rgba(10, 18, 42, 0.85);
+  border: 1px solid var(--cosmic-border-mid);
+  color: var(--cosmic-silver);
+  padding: 0.85rem 1.25rem;
+  font-family: var(--cosmic-font-sans);
+  font-size: 0.92rem;
+  outline: none;
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.3);
+  transition: all 0.25s ease;
+}
+
+.cosmic-input:focus,
+.cosmic-select:focus,
+.cosmic-textarea:focus {
+  border-color: var(--cosmic-cyan);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6), 0 0 22px var(--cosmic-cyan-glow);
+  background: rgba(14, 26, 58, 0.95);
+}
+
+.cosmic-label {
+  display: block;
+  font-family: var(--cosmic-font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cosmic-text-dim);
+  margin-bottom: 0.5rem;
+}
+
+/* Modal Astral Frame */
+.cosmic-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 5, 14, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  overflow-y: auto;
+}
+
+.cosmic-modal-box {
+  background: linear-gradient(150deg, rgba(16, 28, 64, 0.96) 0%, rgba(6, 11, 28, 0.98) 100%);
+  border: 1px solid var(--cosmic-border-bright);
+  border-radius: var(--radius-2xl);
+  width: 100%;
+  max-width: 680px;
+  max-height: 90vh;
+  overflow-y: auto;
+  position: relative;
+  padding: 2.5rem;
+  box-shadow: 0 25px 70px -15px rgba(0, 0, 0, 0.95), 0 0 50px var(--cosmic-cyan-glow), inset 0 1px 2px rgba(255, 255, 255, 0.2);
+}
+
+/* Close Icon Button */
+.cosmic-close-btn {
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid var(--cosmic-border-dim);
+  border-radius: var(--radius-pill);
+  color: var(--cosmic-text-dim);
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.cosmic-close-btn:hover {
+  background: rgba(251, 113, 133, 0.2);
+  border-color: var(--cosmic-crimson);
+  color: #fff;
+  transform: rotate(90deg);
+}
+
+/* ==========================================================================
+   CAROUSEL, BEACON, & INTERACTIVE COMPONENT STYLING
+   ========================================================================== */
+
+.astral-carousel-wrapper {
+  position: relative;
+  background: linear-gradient(160deg, rgba(14, 25, 56, 0.88) 0%, rgba(4, 8, 20, 0.96) 100%);
+  border: 1px solid var(--cosmic-border-mid);
+  box-shadow: var(--shadow-celestial-md);
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.astral-carousel-wrapper:hover {
+  border-color: var(--cosmic-border-bright);
+  box-shadow: 0 25px 55px -12px rgba(0, 0, 0, 0.92), 0 0 40px var(--cosmic-cyan-glow);
+}
+
+/* Glow Pill Badges (Pill Shape by Default) */
+.celestial-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.32rem 0.85rem;
+  font-family: var(--cosmic-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid var(--cosmic-border-mid);
+  color: var(--cosmic-cyan-bright);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 0 14px var(--cosmic-border-dim), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.celestial-pill-gold {
+  background: rgba(229, 190, 89, 0.16);
+  border-color: var(--cosmic-border-gold);
+  color: var(--cosmic-gold-bright);
+  box-shadow: 0 0 16px var(--cosmic-gold-glow), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.celestial-pill-emerald {
+  background: rgba(52, 211, 153, 0.16);
+  border-color: rgba(52, 211, 153, 0.4);
+  color: var(--cosmic-emerald);
+  box-shadow: 0 0 16px rgba(52, 211, 153, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.celestial-pill-purple {
+  background: rgba(192, 132, 252, 0.16);
+  border-color: rgba(192, 132, 252, 0.4);
+  color: var(--cosmic-purple);
+  box-shadow: 0 0 16px var(--cosmic-purple-glow), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.celestial-pill-crimson {
+  background: rgba(251, 113, 133, 0.16);
+  border-color: rgba(251, 113, 133, 0.4);
+  color: var(--cosmic-crimson);
+  box-shadow: 0 0 16px var(--cosmic-crimson-glow), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+/* ==========================================================================
+   TYPOGRAPHY & SECTION HEADINGS
+   ========================================================================== */
+
+.font-serif {
+  font-family: var(--cosmic-font-serif);
+}
+
+.font-mono {
+  font-family: var(--cosmic-font-mono);
+}
+
+.cosmic-section-title {
+  font-family: var(--cosmic-font-serif);
+  font-size: 2.45rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #fff;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+  text-shadow: 0 0 25px rgba(255, 255, 255, 0.25), 0 0 50px rgba(56, 189, 248, 0.2);
+}
+
+.cosmic-subtitle {
+  font-family: var(--cosmic-font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.22em;
+  color: var(--cosmic-gold);
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 0.75rem;
+  text-shadow: 0 0 12px var(--cosmic-gold-glow);
+}
+
+.cosmic-divider {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cosmic-border-mid), transparent);
+  margin: 3rem 0;
+  position: relative;
+}
+
+.cosmic-divider::after {
+  content: '✦';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--cosmic-void);
+  padding: 0 14px;
+  color: var(--cosmic-gold);
+  font-size: 0.85rem;
+  text-shadow: 0 0 12px var(--cosmic-gold-glow);
+}
+
+/* Layout Container */
+.celestial-container {
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 3rem 1.85rem;
+  width: 100%;
+}
+
+/* ==========================================================================
+   MOBILE & RESPONSIVE ADAPTATIONS
+   ========================================================================== */
+
+@media (max-width: 1024px) {
+  .nav-links {
+    display: none;
+  }
+  .nav-links.mobile-open {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 1.5rem;
+    right: 1.5rem;
+    background: rgba(4, 9, 24, 0.97);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    border: 1px solid var(--cosmic-border-mid);
+    border-radius: var(--radius-2xl);
+    padding: 1.5rem;
+    gap: 0.65rem;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.95), 0 0 40px var(--cosmic-cyan-glow);
+  }
+  .nav-links.mobile-open .nav-item a {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 0.75rem 1.25rem;
+    font-size: 0.9rem;
+  }
+  .telemetry-ticker {
+    display: none;
+  }
+  .cosmic-section-title {
+    font-size: 1.85rem;
+  }
+}
