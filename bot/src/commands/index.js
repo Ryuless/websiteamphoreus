@@ -5,10 +5,12 @@ import { executeReconnect } from "./reconnect.js";
 import { executeAnnounce } from "./announce.js";
 import { executePromote } from "./promote.js";
 import { executeSay } from "./say.js";
+import { executeLogin } from "./login.js";
 import { CONFIG } from "../config.js";
 
 const HELP_MESSAGE =
   `✦ **DAFTAR PERINTAH AMPHOREUS SENTINEL BOT** ✦\n\n` +
+  `• \`/login <kode>\`: Verifikasi login akun Discord kamu ke portal website secara instan.\n` +
   `• \`/connect\`: Hubungkan server Discord ini dengan website (hanya 1x per server).\n` +
   `• \`/disconnect\`: Putus sambungan server Discord ini dari portal website.\n` +
   `• \`/reconnect\`: Dapatkan ulang seluruh data (staff, pengumuman 30hr, metrik) tanpa duplikasi.\n` +
@@ -56,6 +58,10 @@ export async function handleInteraction(interaction) {
 
       case "say":
         await executeSay(interaction);
+        break;
+
+      case "login":
+        await executeLogin(interaction);
         break;
 
       case "ping":
@@ -143,6 +149,12 @@ export async function handleCommand(message) {
       case "say":
       case "kirim":
         await executeSay(message, args);
+        break;
+
+      case "login":
+      case "masuk":
+      case "verify":
+        await executeLogin(message, args);
         break;
 
       case "ping":

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useCosmicData } from '../context/CosmicDataContext';
 import MythicCarousel from '../components/common/MythicCarousel';
 import LiveDiscordBeacon from '../components/common/LiveDiscordBeacon';
-import { ArrowRight, ExternalLink, Sparkles, Shield, Copy, Check } from 'lucide-react';
+import { ArrowRight, ExternalLink, Sparkles, Copy, Check } from 'lucide-react';
 
 export default function Home() {
   const { serverProfile, eventsList, staffList, gamesList, newsList, discordMetrics } = useCosmicData();
@@ -189,7 +189,7 @@ export default function Home() {
             <div>
               <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--cosmic-text-dim)', marginBottom: '0.25rem' }}>DEWAN STAFF</div>
               <div className="font-serif" style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--cosmic-gold-bright)' }}>{discordMetrics.staffCount}</div>
-              <div className="font-mono" style={{ fontSize: '0.7rem', color: 'var(--cosmic-gold)' }}>Role GOD & Council</div>
+              <div className="font-mono" style={{ fontSize: '0.7rem', color: 'var(--cosmic-gold)' }}>Dewan Staff Kosmik</div>
             </div>
 
             <div>
@@ -276,7 +276,7 @@ export default function Home() {
                 ✦ MENYINKRONKAN PERSONEL STAFF DENGAN DISCORD GATEWAY... ✦
               </div>
             )}
-            {staffList.slice(0, 4).map((staff) => {
+            {staffList.map((staff) => {
               const tierUpper = (staff.tier || '').toUpperCase();
               const isPrimordial = tierUpper === 'PRIMORDIAL';
               const isTitan = tierUpper === 'TITAN';
@@ -373,12 +373,6 @@ export default function Home() {
                     fontSize: '0.76rem'
                   }} className="font-mono">
                     <span style={{ color: 'var(--cosmic-text-muted)' }}>{staff.discordTag}</span>
-                    {staff.hasGodRole && (
-                      <span className="celestial-pill celestial-pill-gold" style={{ fontSize: '0.64rem' }}>
-                        <Shield size={11} />
-                        <span>ROLE GOD</span>
-                      </span>
-                    )}
                   </div>
                 </div>
               );

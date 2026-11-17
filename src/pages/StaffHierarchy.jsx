@@ -1,5 +1,4 @@
 import { useCosmicData } from '../context/CosmicDataContext';
-import { Shield } from 'lucide-react';
 
 export default function StaffHierarchy() {
   const { staffList } = useCosmicData();
@@ -156,12 +155,6 @@ export default function StaffHierarchy() {
                 fontSize: '0.76rem'
               }} className="font-mono">
                 <span style={{ color: 'var(--cosmic-text-muted)' }}>{staff.discordTag}</span>
-                {staff.hasGodRole && (
-                  <span className="celestial-pill celestial-pill-gold" style={{ fontSize: '0.66rem' }}>
-                    <Shield size={12} />
-                    <span>ROLE GOD TERDAFTAR</span>
-                  </span>
-                )}
               </div>
             </div>
           ))}

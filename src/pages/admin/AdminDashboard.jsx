@@ -267,14 +267,35 @@ export default function AdminDashboard() {
         }}>
           {/* Left Brand Sigil */}
           <div className="admin-header-brand" style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
-            <div className="brand-sigil" style={{ width: '38px', height: '38px', fontSize: '1.15rem' }}>✦</div>
+            {currentUser?.avatarUrl ? (
+              <img
+                src={currentUser.avatarUrl}
+                alt={currentUser.displayName || 'Admin'}
+                style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '50%',
+                  objectFit: 'cover',
+                  border: '2px solid var(--cosmic-gold)',
+                  boxShadow: '0 0 16px var(--cosmic-gold-glow)',
+                  flexShrink: 0
+                }}
+              />
+            ) : (
+              <div className="brand-sigil" style={{ width: '38px', height: '38px', fontSize: '1.15rem' }}>✦</div>
+            )}
             <div>
               <div className="font-serif" style={{ fontSize: '1.15rem', color: '#fff', fontWeight: 800, letterSpacing: '0.1em', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span>ASTRAL CONTROL NEXUS</span>
                 <Sparkles size={13} color="var(--cosmic-gold-bright)" />
               </div>
               <div className="font-mono" style={{ fontSize: '0.7rem', color: 'var(--cosmic-gold)' }}>
-                SANCTUM OTORISASI // <span style={{ color: '#fff' }}>{currentUser?.email || 'Primordial Sovereign'}</span>
+                SANCTUM OTORISASI //{' '}
+                <span style={{ color: '#fff' }}>
+                  {currentUser?.isDiscordAuthenticated
+                    ? `${currentUser.displayName} (Discord${currentUser.staffTier ? ` • ${currentUser.staffTier}` : ''})`
+                    : (currentUser?.email || 'Primordial Sovereign')}
+                </span>
               </div>
             </div>
           </div>
@@ -426,7 +447,7 @@ export default function AdminDashboard() {
               <div className="astral-frame">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
                   <div className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-text-dim)' }}>
-                    TOTAL DEWAN STAFF (GOD ROLE)
+                    TOTAL DEWAN STAFF
                   </div>
                   <span className="celestial-pill celestial-pill-purple" style={{ fontSize: '0.65rem' }}>COUNCIL</span>
                 </div>
@@ -1378,7 +1399,7 @@ export default function AdminDashboard() {
                 </div>
 
                 <div style={{ background: 'rgba(28, 22, 10, 0.7)', padding: '1.2rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--cosmic-border-gold)' }}>
-                  <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--cosmic-text-dim)' }}>STAFF ROLE GOD</div>
+                  <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--cosmic-text-dim)' }}>DEWAN STAFF AKTIF</div>
                   <div className="font-serif" style={{ fontSize: '1.5rem', color: 'var(--cosmic-gold-bright)', fontWeight: 800, marginTop: '0.2rem' }}>{discordMetrics.staffCount} Akun</div>
                 </div>
               </div>
@@ -1921,7 +1942,6 @@ export default function AdminDashboard() {
                     <option value="Olympus">Olympus (Guardian)</option>
                     <option value="Demigod">Demigod (Information Herald)</option>
                     <option value="Primordial">Primordial Council</option>
-                    <option value="GOD">Role GOD</option>
                   </select>
                 </div>
 
@@ -2354,18 +2374,6 @@ export default function AdminDashboard() {
                   required
                 />
               </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <input
-                type="checkbox"
-                id="stf-god-chk"
-                checked={editingStaff.hasGodRole}
-                onChange={(e) => setEditingStaff({ ...editingStaff, hasGodRole: e.target.checked })}
-              />
-              <label htmlFor="stf-god-chk" className="cosmic-label" style={{ marginBottom: 0, cursor: 'pointer' }}>
-                Memiliki Role &apos;GOD&apos; di Server Discord
-              </label>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.85rem', marginTop: '1rem' }}>

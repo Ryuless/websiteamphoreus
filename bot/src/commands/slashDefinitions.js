@@ -79,6 +79,16 @@ export const slashCommands = [
     ),
 
   new SlashCommandBuilder()
+    .setName("login")
+    .setDescription("Verifikasi login akun Discord kamu ke portal website Amphoreus Universe")
+    .addStringOption((opt) =>
+      opt
+        .setName("kode")
+        .setDescription("Kode login yang tampil di website (contoh: AMP-4829)")
+        .setRequired(true)
+    ),
+
+  new SlashCommandBuilder()
     .setName("ping")
     .setDescription("Periksa latensi gateway Discord Bot"),
 
