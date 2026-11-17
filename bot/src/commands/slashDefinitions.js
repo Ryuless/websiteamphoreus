@@ -51,7 +51,7 @@ export const slashCommands = [
     .addStringOption((opt) =>
       opt
         .setName("role")
-        .setDescription("Nama pangkat / role baru (contoh: Primordial, Archon, Titan)")
+        .setDescription("Nama pangkat / role baru (contoh: Primordial, Titan, Olympus, Demigod)")
         .setRequired(true)
     )
     .addStringOption((opt) =>
@@ -88,7 +88,8 @@ export const slashCommands = [
 ];
 
 /**
- * Registers application slash commands globally and to all active guilds for instantaneous availability.
+ * Registers application slash commands globally ONLY and clears any legacy guild-specific copies
+ * so Discord never displays duplicate (/) commands.
  */
 export async function registerSlashCommands(client) {
   if (!CONFIG.token || !CONFIG.clientId) {
@@ -106,15 +107,15 @@ export async function registerSlashCommands(client) {
     });
     console.log(`[Slash Commands] Successfully registered global (/) commands!`);
 
-    // Also register immediately for all connected guilds so there is 0 cache delay
+    // Clear guild-specific command copies to eliminate duplicate (/) entries in Discord
     for (const guild of client.guilds.cache.values()) {
       try {
         await rest.put(Routes.applicationGuildCommands(CONFIG.clientId, guild.id), {
-          body: commandsJson
+          body: []
         });
-        console.log(`[Slash Commands] Registered guild-specific (/) commands for: ${guild.name}`);
+        console.log(`[Slash Commands] Cleared duplicate guild-specific (/) commands for: ${guild.name}`);
       } catch (guildErr) {
-        console.warn(`[Slash Commands Guild Note]: Could not register for ${guild.name}:`, guildErr.message);
+        console.warn(`[Slash Commands Guild Note]: Could not clear guild commands for ${guild.name}:`, guildErr.message);
       }
     }
   } catch (error) {

@@ -1,5 +1,6 @@
 import { doc, setDoc, getDoc, collection, getDocs, deleteDoc } from "firebase/firestore";
 import { db } from "../firebase.js";
+import { syncAllGameFeeds } from "./gameFeedSync.js";
 
 /**
  * Synchronizes guild telemetry, profile, staff roster, announcements (last 30 days), and games with Firestore in realtime.
@@ -71,7 +72,9 @@ export async function syncGuildTelemetry(guild, { force = false } = {}) {
             n.includes('ADMIN') ||
             n.includes('STAFF') ||
             n.includes('DEMIGOD') ||
-            n.includes('OLIMPUS')
+            n.includes('OLYMPUS') ||
+            n.includes('OLIMPUS') ||
+            n.includes('GUARDIAN')
           );
         });
 
@@ -80,7 +83,7 @@ export async function syncGuildTelemetry(guild, { force = false } = {}) {
 
           // Tier hierarchy calculation
           let tier = 'Demigod';
-          let tierOrder = 3;
+          let tierOrder = 4;
           let sigil = '🜚';
 
           const roleNames = memberRoles.map((r) => r.name.toUpperCase());
@@ -91,7 +94,11 @@ export async function syncGuildTelemetry(guild, { force = false } = {}) {
           } else if (roleNames.some((n) => n.includes('TITAN'))) {
             tier = 'Titan';
             tierOrder = 2;
-            sigil = '⚖';
+            sigil = '⚝';
+          } else if (roleNames.some((n) => n.includes('OLYMPUS') || n.includes('OLIMPUS') || n.includes('GUARDIAN'))) {
+            tier = 'Olympus';
+            tierOrder = 3;
+            sigil = '🛡';
           }
 
           // Top role calculation
@@ -384,6 +391,13 @@ export async function syncGuildTelemetry(guild, { force = false } = {}) {
       }
     } catch (gErr) {
       console.warn("[Sync Warning] games sync note:", gErr.message);
+    }
+
+    // 6. Sync official game Discord feeds for all non-Minecraft games
+    try {
+      await syncAllGameFeeds(guild);
+    } catch (gfErr) {
+      console.warn("[Sync Warning] game feeds sync note:", gfErr.message);
     }
 
     telemetryData.staffSynced = staffMembers.length;

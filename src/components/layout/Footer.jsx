@@ -65,16 +65,29 @@ export default function Footer() {
                 </div>
               </li>
               <li style={{
-                background: 'rgba(56, 189, 248, 0.08)',
+                background: 'rgba(248, 113, 113, 0.08)',
                 padding: '0.6rem 0.85rem',
                 borderRadius: 'var(--radius-md)',
-                border: '1px solid rgba(56, 189, 248, 0.2)',
+                border: '1px solid rgba(248, 113, 113, 0.25)',
                 display: 'flex',
                 gap: '0.65rem'
               }}>
-                <span style={{ color: 'var(--cosmic-cyan-bright)' }}>⚝</span>
+                <span style={{ color: '#f87171' }}>⚝</span>
                 <div>
-                  <strong style={{ color: 'var(--cosmic-cyan-bright)' }}>Titan:</strong> Eksekutor turnamen, eventmaker, & penjaga ketertiban.
+                  <strong style={{ color: '#fca5a5' }}>Titan:</strong> Eksekutor turnamen, eventmaker, & penggerak acara komunitas.
+                </div>
+              </li>
+              <li style={{
+                background: 'rgba(56, 189, 248, 0.08)',
+                padding: '0.6rem 0.85rem',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid rgba(56, 189, 248, 0.25)',
+                display: 'flex',
+                gap: '0.65rem'
+              }}>
+                <span style={{ color: '#38bdf8' }}>🛡</span>
+                <div>
+                  <strong style={{ color: '#7dd3fc' }}>Olympus (Guardian):</strong> Penjaga keamanan, ketertiban, & keadilan server.
                 </div>
               </li>
               <li style={{

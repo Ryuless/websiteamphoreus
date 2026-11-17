@@ -44,9 +44,9 @@ export const DEFAULT_STAFF = [
   {
     id: "staff-3",
     name: "Themis Kaelen",
-    tier: "Titan",
-    subRole: "Judicial Guardian & Security",
-    tierOrder: 2,
+    tier: "Olympus",
+    subRole: "Guardian & Security",
+    tierOrder: 3,
     roleTitle: "Sentinel of Cosmic Equilibrium & Justice",
     responsibility: "Penegak keamanan dan keadilan server terkait rules. Memastikan ruang aman, bebas toksisitas, dan berkeadilan tinggi.",
     bio: "Pedang keadilan yang dingin nan adil. Tak satupun anomali atau pelanggaran aturan luput dari tatapan kosmisnya.",
@@ -89,9 +89,10 @@ export const DEFAULT_DISCORD_METRICS = {
   ],
   roles: [
     { id: "r1", name: "GOD / Primordial Council", memberCount: 18, color: "#cfa853" },
-    { id: "r2", name: "Titan", memberCount: 12, color: "#38bdf8" },
-    { id: "r3", name: "Demigod", memberCount: 24, color: "#a855f7" },
-    { id: "r4", name: "Astral Wanderer", memberCount: 1428, color: "#94a3b8" }
+    { id: "r2", name: "Titan", memberCount: 12, color: "#f87171" },
+    { id: "r3", name: "Olympus (Guardian)", memberCount: 10, color: "#38bdf8" },
+    { id: "r4", name: "Demigod", memberCount: 24, color: "#a855f7" },
+    { id: "r5", name: "Astral Wanderer", memberCount: 1428, color: "#94a3b8" }
   ]
 };
 
@@ -284,9 +285,9 @@ export const DEFAULT_NEWS = [
     title: "Maklumat Pendirian dan Tata Tertib Semesta Amphoreus",
     tag: "RULES & CODEX",
     date: "2026-06-01",
-    author: "Themis Kaelen (Titan Guardian)",
+    author: "Themis Kaelen (Olympus Guardian)",
     excerpt: "Pelajari 7 asas keadilan kosmik yang menjamin kenyamanan seluruh pengembara di server Discord dan in-game realm.",
-    content: "Sebagai penegak hukum dan keadilan, Titan Guardians merilis piagam etika komunikasi, anti-spam, toleransi keberagaman, dan prosedur banding jika terjadi sengketa.",
+    content: "Sebagai penegak hukum dan keadilan, Olympus Guardians merilis piagam etika komunikasi, anti-spam, toleransi keberagaman, dan prosedur banding jika terjadi sengketa.",
     syncedFromDiscord: true,
     isCarousel: true,
     imageUrl: "https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=1200&q=80"

@@ -737,6 +737,71 @@ body.celestial-body {
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
+/* Smooth Page & Tab Transitions */
+@keyframes cosmicPageEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.992);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes cosmicTabEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cosmicSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.cosmic-page-transition {
+  animation: cosmicPageEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity, transform;
+}
+
+.cosmic-tab-panel {
+  animation: cosmicTabEnter 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cosmic-spin {
+  animation: cosmicSpin 0.9s linear infinite;
+}
+
+.game-realm-card {
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.game-realm-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--cosmic-border-bright);
+  box-shadow: 0 24px 55px -10px rgba(0, 0, 0, 0.92), 0 0 38px -2px var(--cosmic-cyan-glow);
+}
+
+.game-realm-card.astral-frame-gold:hover {
+  border-color: var(--cosmic-gold-bright);
+  box-shadow: 0 24px 55px -10px rgba(0, 0, 0, 0.92), 0 0 38px -2px var(--cosmic-gold-glow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cosmic-page-transition,
+  .cosmic-tab-panel {
+    animation: none !important;
+  }
+}
+
 /* Glow Pill Badges (Pill Shape by Default) */
 .celestial-pill {
   display: inline-flex;

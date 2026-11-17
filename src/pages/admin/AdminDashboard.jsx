@@ -21,7 +21,9 @@ import {
   Send,
   Award,
   Sparkles,
-  Compass
+  Compass,
+  Gamepad2,
+  RefreshCw
 } from 'lucide-react';
 
 export default function AdminDashboard() {
@@ -44,6 +46,10 @@ export default function AdminDashboard() {
     galleryList,
     saveGalleryItem,
     deleteGalleryItem,
+    gamesList,
+    saveGame,
+    deleteGame,
+    gameFeeds,
     newsList,
     saveNewsItem,
     deleteNewsItem,
@@ -63,6 +69,7 @@ export default function AdminDashboard() {
     { id: 'events', label: 'Kelola Acara', icon: Calendar },
     { id: 'agenda', label: 'Kelola Agenda', icon: Clock },
     { id: 'gallery', label: 'Kelola Galeri', icon: ImageIcon },
+    { id: 'games', label: 'Game Realms & MC', icon: Gamepad2 },
     { id: 'staff', label: 'Kelola Staff & Bio', icon: Users },
     { id: 'news', label: 'Kelola Warta', icon: Radio },
     { id: 'profile', label: 'Profil & Lore Server', icon: Settings },
@@ -113,6 +120,7 @@ export default function AdminDashboard() {
   const [editingEvent, setEditingEvent] = useState(null);
   const [editingAgenda, setEditingAgenda] = useState(null);
   const [editingGallery, setEditingGallery] = useState(null);
+  const [editingGame, setEditingGame] = useState(null);
   const [editingStaff, setEditingStaff] = useState(null);
   const [editingNews, setEditingNews] = useState(null);
 
@@ -365,6 +373,7 @@ export default function AdminDashboard() {
           </div>
         </div>
 
+        <div key={activeTab} className="cosmic-tab-panel">
         {/* ================================================================== */}
         {/* TAB 1: OVERVIEW & TELEMETRY                                        */}
         {/* ================================================================== */}
@@ -425,7 +434,7 @@ export default function AdminDashboard() {
                   {discordMetrics.staffCount}
                 </div>
                 <div className="font-mono" style={{ fontSize: '0.78rem', color: 'var(--cosmic-purple)', marginTop: '0.65rem' }}>
-                  Primordial, Titan, Demigod
+                  Primordial, Titan, Olympus, Demigod
                 </div>
               </div>
 
@@ -824,6 +833,189 @@ export default function AdminDashboard() {
         )}
 
         {/* ================================================================== */}
+        {/* TAB 5B: GAME REALMS & SERVER MINECRAFT                             */}
+        {/* ================================================================== */}
+        {activeTab === 'games' && (
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
+              <div>
+                <span className="cosmic-subtitle">✦ REALMS & OFFICIAL DISCORD FEEDS</span>
+                <h2 className="cosmic-section-title">KELOLA GAME REALMS & SERVER MINECRAFT</h2>
+              </div>
+              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await dispatchDiscordAction('SYNC_GAME_FEEDS', {});
+                    showNotification('✦ Permintaan sinkronisasi feed Discord Official dikirim ke Bot!');
+                  }}
+                  className="astral-btn astral-btn-pill"
+                  style={{ fontSize: '0.76rem' }}
+                >
+                  <RefreshCw size={14} />
+                  <span>SINKRONKAN FEED DISCORD</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditingGame({
+                      id: '',
+                      isNew: true,
+                      name: '',
+                      genre: 'Action RPG',
+                      version: 'Latest Version',
+                      status: 'ACTIVE',
+                      serverIp: 'Asia Server',
+                      bannerUrl: 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&w=1200&q=80',
+                      description: '',
+                      featuresText: 'Official Updates, Community Co-op',
+                      discordChannelId: '',
+                      discordChannelName: ''
+                    })
+                  }
+                  className="astral-btn astral-btn-gold astral-btn-pill"
+                >
+                  <Plus size={15} />
+                  <span>TAMBAH GAME REALM</span>
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))', gap: '1.75rem' }}>
+              {gamesList.map((game) => {
+                const isMinecraft = game.id === 'minecraft';
+                const syncedCount = (gameFeeds || []).filter((f) => f.gameId === game.id).length;
+
+                return (
+                  <div
+                    key={game.id}
+                    className={`astral-frame ${isMinecraft ? 'astral-frame-gold' : ''}`}
+                    style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '1.35rem' }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          height: '150px',
+                          backgroundImage: `url(${game.bannerUrl})`,
+                          backgroundSize: 'cover',
+                          backgroundPosition: 'center',
+                          borderRadius: 'var(--radius-lg)',
+                          border: '1px solid var(--cosmic-border-dim)',
+                          marginBottom: '1rem',
+                          position: 'relative',
+                          overflow: 'hidden'
+                        }}
+                      >
+                        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, transparent 40%, rgba(2,5,14,0.92) 100%)' }} />
+                        <span
+                          className={`celestial-pill ${isMinecraft ? 'celestial-pill-gold' : 'celestial-pill-emerald'}`}
+                          style={{ position: 'absolute', top: '0.65rem', right: '0.65rem', fontSize: '0.64rem' }}
+                        >
+                          {isMinecraft ? 'KHUSUS MINECRAFT SERVER' : `${syncedCount} FEED TERSINKRON`}
+                        </span>
+                      </div>
+
+                      <div className="font-mono" style={{ fontSize: '0.7rem', color: 'var(--cosmic-cyan-bright)', marginBottom: '0.25rem' }}>
+                        ID: {game.id} • {game.genre}
+                      </div>
+                      <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', fontWeight: 800, marginBottom: '0.5rem' }}>
+                        {game.name}
+                      </h3>
+
+                      {isMinecraft ? (
+                        <div
+                          className="font-mono"
+                          style={{
+                            fontSize: '0.76rem',
+                            color: 'var(--cosmic-silver)',
+                            background: 'rgba(8, 16, 40, 0.7)',
+                            border: '1px solid var(--cosmic-border-gold)',
+                            borderRadius: 'var(--radius-md)',
+                            padding: '0.75rem',
+                            marginBottom: '1rem',
+                            lineHeight: 1.65
+                          }}
+                        >
+                          <div>Java IP: <strong style={{ color: 'var(--cosmic-gold-bright)' }}>{game.serverIp}</strong> (Port: {game.port || '25565'})</div>
+                          <div>Bedrock: <strong style={{ color: 'var(--cosmic-cyan-bright)' }}>{game.bedrockIp || game.serverIp}</strong> (Port: {game.bedrockPort || '19132'})</div>
+                          <div>Versi: <strong style={{ color: '#fff' }}>{game.version}</strong></div>
+                        </div>
+                      ) : (
+                        <div
+                          className="font-mono"
+                          style={{
+                            fontSize: '0.74rem',
+                            color: 'var(--cosmic-silver)',
+                            background: 'rgba(8, 16, 40, 0.7)',
+                            border: '1px solid var(--cosmic-border-dim)',
+                            borderRadius: 'var(--radius-md)',
+                            padding: '0.75rem',
+                            marginBottom: '1rem',
+                            lineHeight: 1.6
+                          }}
+                        >
+                          <div>
+                            Channel Feed Official:{' '}
+                            <strong style={{ color: game.discordChannelId ? 'var(--cosmic-emerald)' : 'var(--cosmic-crimson)' }}>
+                              {game.discordChannelId
+                                ? `#${game.discordChannelName || game.discordChannel || game.discordChannelId}`
+                                : 'Belum dihubungkan'}
+                            </strong>
+                          </div>
+                          <div style={{ color: 'var(--cosmic-text-muted)', marginTop: '0.2rem' }}>
+                            Rute Halaman: /games/{game.id}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--cosmic-border-dim)', paddingTop: '0.85rem', gap: '0.5rem' }}>
+                      <Link
+                        to={isMinecraft ? '/games/minecraft' : `/games/${game.id}`}
+                        className="font-mono"
+                        style={{ fontSize: '0.72rem', color: 'var(--cosmic-cyan-bright)', textDecoration: 'none' }}
+                      >
+                        LIHAT PAGE ↗
+                      </Link>
+                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditingGame({
+                              ...game,
+                              isNew: false,
+                              featuresText: Array.isArray(game.features) ? game.features.join(', ') : '',
+                              rulesText: Array.isArray(game.rules) ? game.rules.join('\n') : (game.rules || '')
+                            })
+                          }
+                          className="astral-btn astral-btn-ghost astral-btn-pill"
+                          style={{ padding: '0.35rem 0.85rem', fontSize: '0.72rem' }}
+                        >
+                          <Edit3 size={13} />
+                          <span>{isMinecraft ? 'EDIT SERVER MC' : 'ATUR CHANNEL / EDIT'}</span>
+                        </button>
+                        {!isMinecraft && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (confirm(`Hapus game realm "${game.name}"?`)) deleteGame(game.id);
+                            }}
+                            className="astral-btn astral-btn-crimson astral-btn-pill"
+                            style={{ padding: '0.35rem 0.65rem', fontSize: '0.72rem' }}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================== */}
         {/* TAB 6: STAFF CRUD & EDIT BIO                                       */}
         {/* ================================================================== */}
         {activeTab === 'staff' && (
@@ -835,7 +1027,7 @@ export default function AdminDashboard() {
               </div>
               <button
                 type="button"
-                onClick={() => setEditingStaff({ name: '', tier: 'Titan', subRole: 'Event Master', roleTitle: '', responsibility: '', bio: '', avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80', discordTag: 'User#0000', hasGodRole: true, sigil: '✦' })}
+                onClick={() => setEditingStaff({ name: '', tier: 'Titan', subRole: '', roleTitle: '', responsibility: '', bio: '', avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80', discordTag: 'User#0000', hasGodRole: true, sigil: '✦' })}
                 className="astral-btn astral-btn-gold astral-btn-pill"
               >
                 <Plus size={15} />
@@ -844,7 +1036,35 @@ export default function AdminDashboard() {
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))', gap: '1.75rem' }}>
-              {staffList.map((stf) => (
+              {staffList.map((stf) => {
+                const tierUpper = (stf.tier || '').toUpperCase();
+                const isPrimordial = tierUpper === 'PRIMORDIAL';
+                const isTitan = tierUpper === 'TITAN';
+                const isOlympus = tierUpper === 'OLYMPUS' || tierUpper === 'OLIMPUS' || tierUpper === 'HONORARY' || tierUpper === 'HONORARY CADRE';
+                const displayTier = isOlympus ? 'Olympus (Guardian)' : stf.tier;
+                const pillClass = isPrimordial
+                  ? 'celestial-pill-gold'
+                  : isTitan
+                  ? 'celestial-pill-crimson'
+                  : isOlympus
+                  ? ''
+                  : 'celestial-pill-purple';
+                const accentColor = isPrimordial
+                  ? 'var(--cosmic-gold)'
+                  : isTitan
+                  ? '#f87171'
+                  : isOlympus
+                  ? '#38bdf8'
+                  : 'var(--cosmic-purple)';
+                const accentGlow = isPrimordial
+                  ? 'var(--cosmic-gold-glow)'
+                  : isTitan
+                  ? 'rgba(248, 113, 113, 0.45)'
+                  : isOlympus
+                  ? 'rgba(56, 189, 248, 0.45)'
+                  : 'var(--cosmic-purple-glow)';
+
+                return (
                 <div key={stf.id} className="astral-frame" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                   <div>
                     <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', marginBottom: '1.15rem' }}>
@@ -856,13 +1076,13 @@ export default function AdminDashboard() {
                           height: '68px',
                           borderRadius: 'var(--radius-pill)',
                           objectFit: 'cover',
-                          border: '2px solid var(--cosmic-gold)',
-                          boxShadow: '0 0 16px var(--cosmic-gold-glow)'
+                          border: `2px solid ${accentColor}`,
+                          boxShadow: `0 0 16px ${accentGlow}`
                         }}
                       />
                       <div>
-                        <span className={`celestial-pill ${stf.tier === 'Primordial' ? 'celestial-pill-gold' : stf.tier === 'Titan' ? '' : 'celestial-pill-purple'}`} style={{ fontSize: '0.66rem', marginBottom: '4px' }}>
-                          {stf.tier} {stf.subRole && stf.subRole !== stf.roleTitle ? `// ${stf.subRole}` : ''}
+                        <span className={`celestial-pill ${pillClass}`} style={{ fontSize: '0.66rem', marginBottom: '4px' }}>
+                          {displayTier} {stf.subRole && stf.subRole !== stf.roleTitle ? `// ${stf.subRole}` : ''}
                         </span>
                         <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', fontWeight: 800 }}>{stf.name}</h3>
                       </div>
@@ -876,7 +1096,7 @@ export default function AdminDashboard() {
                       background: 'rgba(8, 16, 40, 0.45)',
                       padding: '0.65rem 0.95rem',
                       borderRadius: 'var(--radius-md)',
-                      borderLeft: '3px solid var(--cosmic-gold)'
+                      borderLeft: `3px solid ${accentColor}`
                     }}>
                       &ldquo;{stf.bio}&rdquo;
                     </div>
@@ -891,7 +1111,7 @@ export default function AdminDashboard() {
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
                       <button
                         type="button"
-                        onClick={() => setEditingStaff(stf)}
+                        onClick={() => setEditingStaff({ ...stf, tier: isOlympus ? 'Olympus' : stf.tier })}
                         className="astral-btn astral-btn-ghost astral-btn-pill"
                         style={{ padding: '0.35rem 0.75rem', fontSize: '0.72rem' }}
                       >
@@ -911,7 +1131,8 @@ export default function AdminDashboard() {
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -1184,13 +1405,28 @@ export default function AdminDashboard() {
                   </div>
 
                   <div style={{ marginBottom: '1.25rem' }}>
-                    <label className="cosmic-label">Saluran Welcome Target (Channel ID)</label>
+                    <label className="cosmic-label">Pilih Saluran Welcome Target</label>
+                    {discordMetrics.channels?.length > 0 && (
+                      <select
+                        className="cosmic-select font-mono"
+                        value={botSettings.welcomeChannelId || ''}
+                        onChange={(e) => updateBotConfig({ welcomeChannelId: e.target.value })}
+                        style={{ marginBottom: '0.55rem' }}
+                      >
+                        <option value="">-- Pilih Channel Discord --</option>
+                        {discordMetrics.channels.map((ch) => (
+                          <option key={ch.id} value={ch.id}>
+                            #{ch.name} ({ch.id})
+                          </option>
+                        ))}
+                      </select>
+                    )}
                     <input
                       type="text"
                       className="cosmic-input font-mono"
                       value={botSettings.welcomeChannelId || ''}
                       onChange={(e) => updateBotConfig({ welcomeChannelId: e.target.value })}
-                      placeholder="e.g. 123456789012345681"
+                      placeholder="Atau masukkan Channel ID manual..."
                     />
                   </div>
 
@@ -1206,33 +1442,157 @@ export default function AdminDashboard() {
                       <option value="primordial_crest">Primordial Golden Sovereign</option>
                     </select>
                   </div>
+
+                  <div>
+                    <label className="cosmic-label">Templat Pesan Sambutan (Klik chip untuk menyisipkan variabel)</label>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.65rem' }}>
+                      {['{user}', '{username}', '{server}', '{memberCount}', '{count}'].map((token) => (
+                        <button
+                          key={token}
+                          type="button"
+                          onClick={() =>
+                            updateBotConfig({
+                              welcomeMessage: `${botSettings.welcomeMessage || ''}${botSettings.welcomeMessage ? ' ' : ''}${token}`
+                            })
+                          }
+                          className="celestial-pill"
+                          style={{ cursor: 'pointer', fontSize: '0.68rem', padding: '0.24rem 0.65rem' }}
+                        >
+                          + {token}
+                        </button>
+                      ))}
+                    </div>
+                    <textarea
+                      className="cosmic-textarea"
+                      rows={4}
+                      value={botSettings.welcomeMessage || ''}
+                      onChange={(e) => updateBotConfig({ welcomeMessage: e.target.value })}
+                      placeholder="Selamat datang di {server}, {user}! Kamu adalah warga ke-{memberCount}."
+                    />
+
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await dispatchDiscordAction('TEST_WELCOME', {
+                          channelId: botSettings.welcomeChannelId,
+                          message: botSettings.welcomeMessage,
+                          style: botSettings.welcomeCardStyle
+                        });
+                        showNotification('✦ Simulasi kartu sambutan (dengan foto profil & variabel) dikirim ke Discord!');
+                      }}
+                      className="astral-btn astral-btn-gold astral-btn-pill"
+                      style={{ marginTop: '1rem', width: '100%' }}
+                    >
+                      <span>UJI KIRIM KARTU WELCOME KE DISCORD</span>
+                    </button>
+                  </div>
                 </div>
 
+                {/* Live Interactive Welcome Card Preview (with Joining User's Profile Photo inside the Card) */}
                 <div>
-                  <label className="cosmic-label">Templat Pesan Sambutan (Gunakan &#123;user&#125; sebagai placeholder)</label>
-                  <textarea
-                    className="cosmic-textarea"
-                    rows={4}
-                    value={botSettings.welcomeMessage || ''}
-                    onChange={(e) => updateBotConfig({ welcomeMessage: e.target.value })}
-                    placeholder="Selamat datang di Amphoreus Universe, {user}!..."
-                  />
+                  <label className="cosmic-label">Pratinjau Langsung Welcome Card (Dengan Foto Profil User)</label>
+                  {(() => {
+                    const styleKey = botSettings.welcomeCardStyle || 'celestial_astral';
+                    const accentHex = styleKey === 'nebula_void' ? '#38bdf8' : styleKey === 'primordial_crest' ? '#fde047' : '#e5be59';
+                    const bannerImg =
+                      styleKey === 'nebula_void'
+                        ? 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=900&q=80'
+                        : styleKey === 'primordial_crest'
+                        ? 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=900&q=80'
+                        : 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=900&q=80';
+                    const sampleServer = discordMetrics.serverName || serverProfile.name || 'Amphoreus Universe';
+                    const sampleCount = (discordMetrics.totalMembers || 100) + 1;
+                    const sampleAvatar = staffList[0]?.avatarUrl || 'https://cdn.discordapp.com/embed/avatars/0.png';
+                    const previewText = (botSettings.welcomeMessage || 'Selamat datang di {server}, {user}! Kamu warga ke-{memberCount}.')
+                      .replace(/\{user\}/gi, '@AstralTraveler')
+                      .replace(/\{mention\}/gi, '@AstralTraveler')
+                      .replace(/\{username\}/gi, 'AstralTraveler')
+                      .replace(/\{tag\}/gi, 'AstralTraveler#0001')
+                      .replace(/\{server\}/gi, sampleServer)
+                      .replace(/\{serverName\}/gi, sampleServer)
+                      .replace(/\{memberCount\}/gi, String(sampleCount))
+                      .replace(/\{count\}/gi, String(sampleCount));
 
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await dispatchDiscordAction('TEST_WELCOME', {
-                        channelId: botSettings.welcomeChannelId,
-                        message: botSettings.welcomeMessage,
-                        style: botSettings.welcomeCardStyle
-                      });
-                      showNotification('✦ Simulasi kartu sambutan dikirim ke bot Discord!');
-                    }}
-                    className="astral-btn astral-btn-ghost astral-btn-pill"
-                    style={{ marginTop: '1rem', width: '100%' }}
-                  >
-                    <span>UJI KIRIM KARTU WELCOME KE DISCORD</span>
-                  </button>
+                    return (
+                      <div
+                        style={{
+                          background: 'linear-gradient(155deg, rgba(14, 24, 54, 0.92) 0%, rgba(5, 10, 24, 0.98) 100%)',
+                          border: `1px solid ${accentHex}66`,
+                          borderLeft: `4px solid ${accentHex}`,
+                          borderRadius: 'var(--radius-xl)',
+                          overflow: 'hidden',
+                          boxShadow: `0 12px 32px rgba(0, 0, 0, 0.65), 0 0 24px ${accentHex}22`
+                        }}
+                      >
+                        <div style={{ padding: '1.25rem' }}>
+                          {/* Author Header + Circular Profile Photo inside Card */}
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', marginBottom: '0.9rem' }}>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.45rem' }}>
+                                <img
+                                  src={sampleAvatar}
+                                  alt="User Avatar"
+                                  style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover', border: `1px solid ${accentHex}` }}
+                                />
+                                <span className="font-mono" style={{ fontSize: '0.7rem', color: 'var(--cosmic-text-dim)' }}>
+                                  AstralTraveler • {sampleServer}
+                                </span>
+                              </div>
+                              <div className="font-serif" style={{ fontSize: '1.05rem', color: '#fff', fontWeight: 800, marginBottom: '0.45rem' }}>
+                                ✦ Selamat Datang di {sampleServer}, AstralTraveler! ✦
+                              </div>
+                              <p style={{ fontSize: '0.84rem', color: 'var(--cosmic-silver)', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
+                                {previewText}
+                              </p>
+                            </div>
+
+                            {/* Joining User Profile Picture Prominently Inside Card */}
+                            <img
+                              src={sampleAvatar}
+                              alt="Foto Profil Member Join"
+                              style={{
+                                width: '74px',
+                                height: '74px',
+                                borderRadius: '50%',
+                                objectFit: 'cover',
+                                border: `2px solid ${accentHex}`,
+                                boxShadow: `0 0 18px ${accentHex}66`,
+                                flexShrink: 0
+                              }}
+                            />
+                          </div>
+
+                          {/* Fields */}
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.65rem', marginBottom: '1rem', paddingTop: '0.75rem', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                            <div>
+                              <div className="font-mono" style={{ fontSize: '0.64rem', color: 'var(--cosmic-text-muted)' }}>PENGEMBARA</div>
+                              <div className="font-mono" style={{ fontSize: '0.74rem', color: '#7dd3fc', fontWeight: 600 }}>@AstralTraveler</div>
+                            </div>
+                            <div>
+                              <div className="font-mono" style={{ fontSize: '0.64rem', color: 'var(--cosmic-text-muted)' }}>WARGA KE-</div>
+                              <div className="font-mono" style={{ fontSize: '0.74rem', color: accentHex, fontWeight: 700 }}>#{sampleCount}</div>
+                            </div>
+                            <div>
+                              <div className="font-mono" style={{ fontSize: '0.64rem', color: 'var(--cosmic-text-muted)' }}>SERVER</div>
+                              <div className="font-mono" style={{ fontSize: '0.74rem', color: '#fff', fontWeight: 600 }}>{sampleServer}</div>
+                            </div>
+                          </div>
+
+                          {/* Banner Artwork */}
+                          <div
+                            style={{
+                              height: '120px',
+                              borderRadius: 'var(--radius-md)',
+                              backgroundImage: `url(${bannerImg})`,
+                              backgroundSize: 'cover',
+                              backgroundPosition: 'center',
+                              border: '1px solid rgba(255,255,255,0.1)'
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             </div>
@@ -1557,11 +1917,11 @@ export default function AdminDashboard() {
                     value={promotionForm.newRole}
                     onChange={(e) => setPromotionForm({ ...promotionForm, newRole: e.target.value })}
                   >
-                    <option value="Titan">Titan (Eventmaster / Guardian)</option>
+                    <option value="Titan">Titan (Eventmaker)</option>
+                    <option value="Olympus">Olympus (Guardian)</option>
                     <option value="Demigod">Demigod (Information Herald)</option>
                     <option value="Primordial">Primordial Council</option>
                     <option value="GOD">Role GOD</option>
-                    <option value="Honorary Veteran">Honorary Veteran</option>
                   </select>
                 </div>
 
@@ -1588,6 +1948,7 @@ export default function AdminDashboard() {
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* ================================================================== */}
@@ -1937,13 +2298,13 @@ export default function AdminDashboard() {
                 <label className="cosmic-label">Tingkat Tier</label>
                 <select
                   className="cosmic-select font-mono"
-                  value={editingStaff.tier}
+                  value={editingStaff.tier === 'Honorary' || editingStaff.tier === 'Honorary Cadre' || editingStaff.tier === 'Olimpus' ? 'Olympus' : editingStaff.tier}
                   onChange={(e) => setEditingStaff({ ...editingStaff, tier: e.target.value })}
                 >
                   <option value="Primordial">Primordial (Role Tertinggi)</option>
-                  <option value="Titan">Titan (Eventmaker / Guardian)</option>
+                  <option value="Titan">Titan (Eventmaker)</option>
+                  <option value="Olympus">Olympus (Guardian)</option>
                   <option value="Demigod">Demigod (Information Herald)</option>
-                  <option value="Honorary">Honorary Cadre</option>
                 </select>
               </div>
             </div>
@@ -2017,6 +2378,323 @@ export default function AdminDashboard() {
               </button>
               <button type="submit" className="astral-btn astral-btn-gold astral-btn-pill">
                 SIMPAN STAFF
+              </button>
+            </div>
+          </form>
+        )}
+      </CosmicModal>
+
+      {/* MODAL: EDIT / CREATE GAME REALM & MINECRAFT SERVER */}
+      <CosmicModal
+        isOpen={Boolean(editingGame)}
+        onClose={() => setEditingGame(null)}
+        title={
+          editingGame?.id === 'minecraft'
+            ? 'Konfigurasi Server Minecraft Amphoreus'
+            : editingGame?.isNew
+            ? 'Tambah Game Realm Baru'
+            : `Edit Game Realm: ${editingGame?.name || ''}`
+        }
+      >
+        {editingGame && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const slug = editingGame.isNew
+                ? (editingGame.id || editingGame.name)
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-|-$/g, '') || `game-${Date.now()}`
+                : editingGame.id;
+
+              const features = (editingGame.featuresText || '')
+                .split(',')
+                .map((f) => f.trim())
+                .filter(Boolean);
+
+              const rules = (editingGame.rulesText || '')
+                .split('\n')
+                .map((r) => r.trim())
+                .filter(Boolean);
+
+              const selectedChannelObj = discordMetrics.channels?.find(
+                (c) => String(c.id) === String(editingGame.discordChannelId)
+              );
+
+              const payload = {
+                id: slug,
+                name: editingGame.name,
+                genre: editingGame.genre,
+                version: editingGame.version,
+                status: editingGame.status,
+                serverIp: editingGame.serverIp || '',
+                bannerUrl: editingGame.bannerUrl || '',
+                description: editingGame.description || '',
+                features,
+                ...(slug === 'minecraft'
+                  ? {
+                      port: editingGame.port || '25565',
+                      bedrockIp: editingGame.bedrockIp || editingGame.serverIp || '',
+                      bedrockPort: editingGame.bedrockPort || '19132',
+                      gamemode: editingGame.gamemode || editingGame.genre || 'Survival RPG',
+                      maxPlayers: Number(editingGame.maxPlayers) || 150,
+                      motd: editingGame.motd || '',
+                      rules
+                    }
+                  : {
+                      discordChannelId: editingGame.discordChannelId || '',
+                      discordChannelName: selectedChannelObj?.name || editingGame.discordChannelName || '',
+                      discordChannel: selectedChannelObj?.name || editingGame.discordChannelName || editingGame.discordChannel || ''
+                    })
+              };
+
+              await saveGame(payload);
+              if (slug !== 'minecraft' && payload.discordChannelId) {
+                await dispatchDiscordAction('SYNC_GAME_FEEDS', { gameId: slug });
+              }
+              setEditingGame(null);
+              showNotification(
+                slug === 'minecraft'
+                  ? '✦ Informasi Server Minecraft berhasil diperbarui!'
+                  : '✦ Game Realm & channel Discord official berhasil disimpan dan disinkronkan!'
+              );
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}
+          >
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div>
+                <label className="cosmic-label">Nama Game / Realm</label>
+                <input
+                  type="text"
+                  className="cosmic-input"
+                  value={editingGame.name}
+                  onChange={(e) => setEditingGame({ ...editingGame, name: e.target.value })}
+                  placeholder="e.g. Wuthering Waves Division"
+                  required
+                />
+              </div>
+              <div>
+                <label className="cosmic-label">Genre / Kategori</label>
+                <input
+                  type="text"
+                  className="cosmic-input"
+                  value={editingGame.genre}
+                  onChange={(e) => setEditingGame({ ...editingGame, genre: e.target.value })}
+                  placeholder="e.g. Open-World Action RPG"
+                  required
+                />
+              </div>
+            </div>
+
+            {editingGame.isNew && (
+              <div>
+                <label className="cosmic-label">Slug URL Halaman (opsional, huruf kecil tanpa spasi)</label>
+                <input
+                  type="text"
+                  className="cosmic-input font-mono"
+                  value={editingGame.id}
+                  onChange={(e) => setEditingGame({ ...editingGame, id: e.target.value })}
+                  placeholder="e.g. wuthering-waves (otomatis jika dikosongkan)"
+                />
+              </div>
+            )}
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div>
+                <label className="cosmic-label">Versi Game / Server</label>
+                <input
+                  type="text"
+                  className="cosmic-input font-mono"
+                  value={editingGame.version}
+                  onChange={(e) => setEditingGame({ ...editingGame, version: e.target.value })}
+                  placeholder="e.g. 1.21.x / Live Patch"
+                  required
+                />
+              </div>
+              <div>
+                <label className="cosmic-label">Status</label>
+                <input
+                  type="text"
+                  className="cosmic-input font-mono"
+                  value={editingGame.status}
+                  onChange={(e) => setEditingGame({ ...editingGame, status: e.target.value })}
+                  placeholder="e.g. ONLINE / ACTIVE"
+                  required
+                />
+              </div>
+            </div>
+
+            {editingGame.id === 'minecraft' ? (
+              <>
+                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1rem' }}>
+                  <div>
+                    <label className="cosmic-label">IP Server Minecraft (Java)</label>
+                    <input
+                      type="text"
+                      className="cosmic-input font-mono"
+                      value={editingGame.serverIp || ''}
+                      onChange={(e) => setEditingGame({ ...editingGame, serverIp: e.target.value })}
+                      placeholder="e.g. play.amphoreus.net"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="cosmic-label">Port Java</label>
+                    <input
+                      type="text"
+                      className="cosmic-input font-mono"
+                      value={editingGame.port || '25565'}
+                      onChange={(e) => setEditingGame({ ...editingGame, port: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1rem' }}>
+                  <div>
+                    <label className="cosmic-label">IP Server Bedrock / PE</label>
+                    <input
+                      type="text"
+                      className="cosmic-input font-mono"
+                      value={editingGame.bedrockIp || ''}
+                      onChange={(e) => setEditingGame({ ...editingGame, bedrockIp: e.target.value })}
+                      placeholder="Sama dengan IP Java jika kosong"
+                    />
+                  </div>
+                  <div>
+                    <label className="cosmic-label">Port Bedrock</label>
+                    <input
+                      type="text"
+                      className="cosmic-input font-mono"
+                      value={editingGame.bedrockPort || '19132'}
+                      onChange={(e) => setEditingGame({ ...editingGame, bedrockPort: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div>
+                    <label className="cosmic-label">Gamemode Utama</label>
+                    <input
+                      type="text"
+                      className="cosmic-input"
+                      value={editingGame.gamemode || ''}
+                      onChange={(e) => setEditingGame({ ...editingGame, gamemode: e.target.value })}
+                      placeholder="e.g. Survival Economy RPG"
+                    />
+                  </div>
+                  <div>
+                    <label className="cosmic-label">Slot Maksimal Pemain</label>
+                    <input
+                      type="number"
+                      className="cosmic-input font-mono"
+                      value={editingGame.maxPlayers || 150}
+                      onChange={(e) => setEditingGame({ ...editingGame, maxPlayers: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="cosmic-label">MOTD Server Minecraft</label>
+                  <input
+                    type="text"
+                    className="cosmic-input"
+                    value={editingGame.motd || ''}
+                    onChange={(e) => setEditingGame({ ...editingGame, motd: e.target.value })}
+                    placeholder="Selamat datang di Minecraft Amphoreus Universe!"
+                  />
+                </div>
+
+                <div>
+                  <label className="cosmic-label">Aturan Server Minecraft (1 baris per aturan)</label>
+                  <textarea
+                    className="cosmic-textarea"
+                    rows={3}
+                    value={editingGame.rulesText || ''}
+                    onChange={(e) => setEditingGame({ ...editingGame, rulesText: e.target.value })}
+                    placeholder="Dilarang menggunakan cheat atau X-Ray&#10;Dilarang griefing bangunan pemain lain"
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <label className="cosmic-label">Channel Discord Feed Official (Pesan yang Diteruskan dari Server Official Game)</label>
+                  <select
+                    className="cosmic-select font-mono"
+                    value={editingGame.discordChannelId || ''}
+                    onChange={(e) => {
+                      const ch = discordMetrics.channels?.find((c) => String(c.id) === String(e.target.value));
+                      setEditingGame({
+                        ...editingGame,
+                        discordChannelId: e.target.value,
+                        discordChannelName: ch?.name || ''
+                      });
+                    }}
+                  >
+                    <option value="">-- Pilih Channel Discord di Server Anda --</option>
+                    {discordMetrics.channels?.map((ch) => (
+                      <option key={ch.id} value={ch.id}>
+                        #{ch.name} ({ch.id})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="cosmic-label">Server / UID Guild Komunitas (Opsional)</label>
+                  <input
+                    type="text"
+                    className="cosmic-input font-mono"
+                    value={editingGame.serverIp || ''}
+                    onChange={(e) => setEditingGame({ ...editingGame, serverIp: e.target.value })}
+                    placeholder="e.g. Asia Server / Guild UID"
+                  />
+                </div>
+              </>
+            )}
+
+            <div>
+              <label className="cosmic-label">URL Banner Artwork</label>
+              <input
+                type="url"
+                className="cosmic-input"
+                value={editingGame.bannerUrl || ''}
+                onChange={(e) => setEditingGame({ ...editingGame, bannerUrl: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <label className="cosmic-label">Fitur & Highlight (Pisahkan dengan koma)</label>
+              <input
+                type="text"
+                className="cosmic-input"
+                value={editingGame.featuresText || ''}
+                onChange={(e) => setEditingGame({ ...editingGame, featuresText: e.target.value })}
+                placeholder="e.g. Official Patch Notes, Co-op Party, Event Guide"
+              />
+            </div>
+
+            <div>
+              <label className="cosmic-label">Deskripsi Realm</label>
+              <textarea
+                className="cosmic-textarea"
+                rows={3}
+                value={editingGame.description || ''}
+                onChange={(e) => setEditingGame({ ...editingGame, description: e.target.value })}
+                required
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.85rem', marginTop: '0.5rem' }}>
+              <button
+                type="button"
+                onClick={() => setEditingGame(null)}
+                className="astral-btn astral-btn-ghost astral-btn-pill"
+              >
+                BATAL
+              </button>
+              <button type="submit" className="astral-btn astral-btn-gold astral-btn-pill">
+                SIMPAN REALM
               </button>
             </div>
           </form>

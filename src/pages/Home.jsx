@@ -277,10 +277,25 @@ export default function Home() {
               </div>
             )}
             {staffList.slice(0, 4).map((staff) => {
-              const isPrimordial = staff.tier === 'Primordial';
-              const isTitan = staff.tier === 'Titan';
-              const tierColor = isPrimordial ? 'var(--cosmic-gold)' : isTitan ? 'var(--cosmic-cyan)' : 'var(--cosmic-purple)';
-              const tierGlow = isPrimordial ? 'var(--cosmic-gold-glow)' : isTitan ? 'var(--cosmic-cyan-glow)' : 'var(--cosmic-purple-glow)';
+              const tierUpper = (staff.tier || '').toUpperCase();
+              const isPrimordial = tierUpper === 'PRIMORDIAL';
+              const isTitan = tierUpper === 'TITAN';
+              const isOlympus = tierUpper === 'OLYMPUS' || tierUpper === 'OLIMPUS' || tierUpper === 'HONORARY' || tierUpper === 'HONORARY CADRE';
+              const displayTier = isOlympus ? 'Olympus (Guardian)' : staff.tier;
+              const tierColor = isPrimordial
+                ? 'var(--cosmic-gold)'
+                : isTitan
+                ? '#f87171'
+                : isOlympus
+                ? '#38bdf8'
+                : 'var(--cosmic-purple)';
+              const tierGlow = isPrimordial
+                ? 'var(--cosmic-gold-glow)'
+                : isTitan
+                ? 'rgba(248, 113, 113, 0.45)'
+                : isOlympus
+                ? 'rgba(56, 189, 248, 0.45)'
+                : 'var(--cosmic-purple-glow)';
 
               return (
                 <div
@@ -330,7 +345,7 @@ export default function Home() {
                         textTransform: 'uppercase',
                         fontWeight: 600
                       }}>
-                        {staff.tier} {staff.subRole && staff.subRole !== staff.roleTitle ? `• ${staff.subRole}` : ''}
+                        {displayTier} {staff.subRole && staff.subRole !== staff.roleTitle ? `• ${staff.subRole}` : ''}
                       </div>
                       <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', fontWeight: 700, margin: '0.15rem 0' }}>
                         {staff.name}

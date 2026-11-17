@@ -3,6 +3,7 @@ import TelemetryBar from './TelemetryBar';
 import CelestialNotification from '../common/CelestialNotification';
 import Navbar from './Navbar';
 import Footer from './Footer';
+import PageTransition from '../common/PageTransition';
 
 /**
  * Public Website Root Layout.
@@ -19,7 +20,9 @@ export default function PublicLayout() {
       </header>
 
       <main style={{ flex: 1, position: 'relative' }}>
-        <Outlet />
+        <PageTransition>
+          <Outlet />
+        </PageTransition>
       </main>
 
       <Footer />

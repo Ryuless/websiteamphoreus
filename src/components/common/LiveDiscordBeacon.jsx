@@ -349,7 +349,7 @@ export default function LiveDiscordBeacon() {
 
           <div className="font-mono" style={{ fontSize: '0.76rem', color: 'var(--cosmic-purple)', marginTop: '0.7rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <Sparkles size={13} />
-            <span>Primordial • Titan • Demigod</span>
+            <span>Primordial • Titan • Olympus • Demigod</span>
           </div>
 
           <div className="discord-metric-bar" style={{ marginTop: '0.75rem' }}>

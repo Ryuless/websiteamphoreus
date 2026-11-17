@@ -77,6 +77,7 @@ export function CosmicDataProvider({ children }) {
   const [agendaList, setAgendaList] = useState(() => loadLocal('agenda', []));
   const [galleryList, setGalleryList] = useState(() => loadLocal('gallery', []));
   const [gamesList, setGamesList] = useState(() => loadLocal('games', []));
+  const [gameFeeds, setGameFeeds] = useState(() => loadLocal('game_feeds', []));
   const [newsList, setNewsList] = useState(() => loadLocal('news', []));
   const [botSettings, setBotSettings] = useState(() => loadLocal('bot_settings', {
     welcomeEnabled: true,
@@ -178,6 +179,17 @@ export function CosmicDataProvider({ children }) {
         }, (err) => console.warn('Games listener note:', err))
       );
 
+      // 8b. Game Official Discord Feeds (Realtime Firestore Collection)
+      const gameFeedsRef = collection(db, 'game_feeds');
+      unsubs.push(
+        onSnapshot(gameFeedsRef, (snap) => {
+          const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          list.sort((a, b) => new Date(b.timestamp || b.date || 0) - new Date(a.timestamp || a.date || 0));
+          setGameFeeds(list);
+          saveLocal('game_feeds', list);
+        }, (err) => console.warn('Game feeds listener note:', err))
+      );
+
       // 9. Bot Settings
       const botRef = doc(db, 'bot_settings', 'config');
       unsubs.push(
@@ -214,8 +226,19 @@ export function CosmicDataProvider({ children }) {
   // Staff CRUD
   const saveStaffMember = async (member) => {
     const id = member.id || `staff-${Date.now()}`;
+    const tierOrderMap = {
+      Primordial: 1,
+      Titan: 2,
+      Olympus: 3,
+      Demigod: 4
+    };
+    const normalizedTier = (member.tier === 'Honorary' || member.tier === 'Honorary Cadre' || member.tier === 'Olimpus')
+      ? 'Olympus'
+      : member.tier;
     const item = {
       ...member,
+      tier: normalizedTier,
+      tierOrder: tierOrderMap[normalizedTier] || 5,
       id,
       isCustomized: true,
       lastEditedAt: new Date().toISOString()
@@ -495,6 +518,7 @@ export function CosmicDataProvider({ children }) {
         gamesList,
         saveGame,
         deleteGame,
+        gameFeeds,
         newsList,
         saveNewsItem,
         deleteNewsItem,

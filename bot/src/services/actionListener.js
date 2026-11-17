@@ -1,6 +1,8 @@
 import { collection, query, where, onSnapshot, doc, updateDoc } from "firebase/firestore";
 import { EmbedBuilder } from "discord.js";
 import { db } from "../firebase.js";
+import { buildWelcomePayload } from "./welcomeService.js";
+import { syncAllGameFeeds } from "./gameFeedSync.js";
 
 /**
  * Listens to `discord_actions` from the website Admin Dashboard in realtime.
@@ -112,16 +114,35 @@ async function handleActionExecution(client, action) {
       : client.channels.cache.find(c => c.name.includes("welcome") || c.name.includes("gerbang"));
 
     if (channel && channel.isTextBased()) {
-      const embed = new EmbedBuilder()
-        .setColor(0xCFA853)
-        .setTitle("✦ [UJI COBA KARTU SAMBUTAN KOSMIK] ✦")
-        .setDescription(
-          payload.message?.replace(/{user}/g, "@SimulatedTraveler") || "Selamat datang di Amphoreus Universe!"
-        )
-        .setImage("https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=1000&q=80")
-        .setFooter({ text: "Simulasi dari Admin Dashboard Website" });
+      const guild = channel.guild;
+      let sampleUser = client.user;
+      try {
+        const owner = guild ? await guild.fetchOwner() : null;
+        if (owner?.user) sampleUser = owner.user;
+      } catch {
+        // Fallback to bot user
+      }
 
-      await channel.send({ embeds: [embed] });
+      const avatarUrl = sampleUser?.displayAvatarURL?.({ extension: "png", size: 512 }) || guild?.iconURL?.({ extension: "png", size: 512 });
+      const welcomePayload = buildWelcomePayload({
+        mention: sampleUser ? `<@${sampleUser.id}>` : "@SimulatedTraveler",
+        username: sampleUser?.globalName || sampleUser?.username || "SimulatedTraveler",
+        tag: sampleUser?.tag || sampleUser?.username || "SimulatedTraveler",
+        userId: sampleUser?.id || "000000000000000000",
+        avatarUrl,
+        guildName: guild?.name || "Amphoreus Universe",
+        guildIconUrl: guild?.iconURL?.({ extension: "png", size: 256 }),
+        memberCount: guild?.memberCount || 1,
+        welcomeMessage: payload.message,
+        welcomeCardStyle: payload.style || "celestial_astral",
+        isTest: true
+      });
+
+      await channel.send(welcomePayload);
+    }
+  } else if (type === "SYNC_GAME_FEEDS") {
+    for (const guild of client.guilds.cache.values()) {
+      await syncAllGameFeeds(guild);
     }
   }
 }

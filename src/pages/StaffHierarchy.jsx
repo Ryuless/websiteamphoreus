@@ -4,10 +4,18 @@ import { Shield } from 'lucide-react';
 export default function StaffHierarchy() {
   const { staffList } = useCosmicData();
 
-  const primordials = staffList.filter(s => s.tier === 'Primordial');
-  const titans = staffList.filter(s => s.tier === 'Titan');
-  const demigods = staffList.filter(s => s.tier === 'Demigod');
-  const others = staffList.filter(s => !['Primordial', 'Titan', 'Demigod'].includes(s.tier));
+  const normalizeTier = (t) => {
+    if (!t) return 'Demigod';
+    const upper = t.toUpperCase();
+    if (upper === 'HONORARY' || upper === 'HONORARY CADRE' || upper === 'OLIMPUS' || upper === 'OLYMPUS') return 'Olympus';
+    return t;
+  };
+
+  const primordials = staffList.filter(s => normalizeTier(s.tier) === 'Primordial');
+  const titans = staffList.filter(s => normalizeTier(s.tier) === 'Titan');
+  const olympus = staffList.filter(s => normalizeTier(s.tier) === 'Olympus');
+  const demigods = staffList.filter(s => normalizeTier(s.tier) === 'Demigod');
+  const others = staffList.filter(s => !['Primordial', 'Titan', 'Olympus', 'Demigod'].includes(normalizeTier(s.tier)));
 
   const renderStaffSection = (title, subtitle, tierColor, tierGlow, list) => {
     if (list.length === 0) return null;
@@ -97,7 +105,7 @@ export default function StaffHierarchy() {
                     textTransform: 'uppercase',
                     fontWeight: 700
                   }}>
-                    {staff.tier} {staff.subRole && staff.subRole !== staff.roleTitle ? `• ${staff.subRole}` : ''}
+                    {normalizeTier(staff.tier) === 'Olympus' ? 'Olympus (Guardian)' : staff.tier} {staff.subRole && staff.subRole !== staff.roleTitle ? `• ${staff.subRole}` : ''}
                   </div>
                   <h3 className="font-serif" style={{ fontSize: '1.35rem', color: '#fff', fontWeight: 800, margin: '0.2rem 0' }}>
                     {staff.name}
@@ -190,18 +198,27 @@ export default function StaffHierarchy() {
         primordials
       )}
 
-      {/* Tier II: Titan */}
+      {/* Tier II: Titan (Merah — tanpa Guardian) */}
       {renderStaffSection(
-        'Dewan Titan (Tingkat II - Eventmaker & Penegak Keadilan)',
-        'MAESTROS & GUARDIANS',
-        'var(--cosmic-cyan)',
-        'var(--cosmic-cyan-glow)',
+        'Dewan Titan (Tingkat II - Eventmaker & Katalisator)',
+        'ASTRAL EVENTMAKERS',
+        '#f87171',
+        'rgba(248, 113, 113, 0.45)',
         titans
       )}
 
-      {/* Tier III: Demigod */}
+      {/* Tier III: Olympus (Guardian — Biru) */}
       {renderStaffSection(
-        'Dewan Demigod (Tingkat III - Jembatan Informasi & Pemandu)',
+        'Dewan Olympus (Guardian - Penegak Keadilan & Keamanan)',
+        'OLYMPUS GUARDIANS',
+        '#38bdf8',
+        'rgba(56, 189, 248, 0.45)',
+        olympus
+      )}
+
+      {/* Tier IV: Demigod */}
+      {renderStaffSection(
+        'Dewan Demigod (Jembatan Informasi & Pemandu)',
         'HERALDS OF PROPHECY',
         'var(--cosmic-purple)',
         'var(--cosmic-purple-glow)',
@@ -210,8 +227,8 @@ export default function StaffHierarchy() {
 
       {/* Others if any */}
       {renderStaffSection(
-        'Korps Khusus & Staff Kehormatan',
-        'HONORARY CADRES',
+        'Korps Khusus & Staff Lainnya',
+        'SPECIAL CORPS',
         'var(--cosmic-silver)',
         'rgba(226, 232, 240, 0.2)',
         others

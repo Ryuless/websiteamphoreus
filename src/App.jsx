@@ -10,6 +10,8 @@ import EventsPage from './pages/EventsPage';
 import AgendaPage from './pages/AgendaPage';
 import GalleryPage from './pages/GalleryPage';
 import GameSite from './pages/GameSite';
+import GameRealmDetailPage from './pages/GameRealmDetailPage';
+import MinecraftRealmPage from './pages/MinecraftRealmPage';
 import NewsPage from './pages/NewsPage';
 
 // Admin Pages
@@ -60,6 +62,8 @@ export default function App() {
           <Route path="/agenda" element={<AgendaPage />} />
           <Route path="/gallery" element={<GalleryPage />} />
           <Route path="/games" element={<GameSite />} />
+          <Route path="/games/minecraft" element={<MinecraftRealmPage />} />
+          <Route path="/games/:gameId" element={<GameRealmDetailPage />} />
           <Route path="/news" element={<NewsPage />} />
 
           {/* Login Gate */}

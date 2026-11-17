@@ -9,6 +9,7 @@ import { handleChannelRelay } from "./services/relayService.js";
 import { startScheduler } from "./services/schedulerService.js";
 import { startActionListener } from "./services/actionListener.js";
 import { syncAnnouncementToWebsite } from "./services/announcementBridge.js";
+import { startGameFeedChannelWatcher, handleGameFeedMessage } from "./services/gameFeedSync.js";
 import { handleCommand, handleInteraction } from "./commands/index.js";
 import { registerSlashCommands } from "./commands/slashDefinitions.js";
 
@@ -109,6 +110,7 @@ client.once("ready", async () => {
   // Start background services
   startScheduler(client);
   startActionListener(client);
+  startGameFeedChannelWatcher();
 });
 
 // Slash Command Interaction Event
@@ -145,6 +147,9 @@ client.on("messageCreate", async (message) => {
 
   // 3. Process announcement sync from Discord to Website
   await syncAnnouncementToWebsite(message);
+
+  // 4. Process official game feed channels -> Website Game Realms pages
+  await handleGameFeedMessage(message, client);
 });
 
 // Error handling

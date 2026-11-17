@@ -162,13 +162,13 @@ export default function ProfileServer() {
           STRUKTUR KEKUASAAN & KEADILAN KOSMIK
         </div>
         <h2 className="font-serif" style={{ fontSize: '1.75rem', color: '#fff', marginBottom: '1.75rem', fontWeight: 800 }}>
-          Tiga Pilar Penyangga Semesta Amphoreus
+          Empat Pilar Penyangga Semesta Amphoreus
         </h2>
 
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-          gap: '1.75rem'
+          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+          gap: '1.5rem'
         }}>
           <div style={{
             background: 'linear-gradient(145deg, rgba(30, 24, 10, 0.5) 0%, rgba(8, 14, 32, 0.8) 100%)',
@@ -177,7 +177,7 @@ export default function ProfileServer() {
             borderRadius: 'var(--radius-lg)',
             padding: '1.65rem'
           }}>
-            <h3 className="font-serif" style={{ fontSize: '1.25rem', color: 'var(--cosmic-gold-bright)', marginBottom: '0.65rem', fontWeight: 700 }}>
+            <h3 className="font-serif" style={{ fontSize: '1.2rem', color: 'var(--cosmic-gold-bright)', marginBottom: '0.65rem', fontWeight: 700 }}>
               ✦ Primordial (Kedaulatan Tertinggi)
             </h3>
             <p style={{ fontSize: '0.88rem', color: 'var(--cosmic-silver)', lineHeight: '1.65' }}>
@@ -186,17 +186,32 @@ export default function ProfileServer() {
           </div>
 
           <div style={{
-            background: 'linear-gradient(145deg, rgba(14, 28, 60, 0.5) 0%, rgba(8, 14, 32, 0.8) 100%)',
-            border: '1px solid var(--cosmic-border-mid)',
-            borderTop: '3px solid var(--cosmic-cyan)',
+            background: 'linear-gradient(145deg, rgba(48, 14, 22, 0.5) 0%, rgba(8, 14, 32, 0.8) 100%)',
+            border: '1px solid rgba(248, 113, 113, 0.35)',
+            borderTop: '3px solid #f87171',
             borderRadius: 'var(--radius-lg)',
             padding: '1.65rem'
           }}>
-            <h3 className="font-serif" style={{ fontSize: '1.25rem', color: 'var(--cosmic-cyan-bright)', marginBottom: '0.65rem', fontWeight: 700 }}>
-              ⚝ Titan (Penggerak & Penegak Hukum)
+            <h3 className="font-serif" style={{ fontSize: '1.2rem', color: '#fca5a5', marginBottom: '0.65rem', fontWeight: 700 }}>
+              ⚝ Titan (Eventmaker & Katalisator)
             </h3>
             <p style={{ fontSize: '0.88rem', color: 'var(--cosmic-silver)', lineHeight: '1.65' }}>
-              Terbagi menjadi dua sayap vital: Titan Eventmaker yang menyalakan gairah turnamen dan hiburan, serta Titan Guardians yang menegakkan rules demi keadilan dan kenyamanan seluruh warga.
+              Penggerak utama aktivitas semesta yang menyalakan gairah turnamen, festival galaksi, event lintas game, dan pengalaman hiburan komunitas.
+            </p>
+          </div>
+
+          <div style={{
+            background: 'linear-gradient(145deg, rgba(14, 28, 60, 0.5) 0%, rgba(8, 14, 32, 0.8) 100%)',
+            border: '1px solid rgba(56, 189, 248, 0.35)',
+            borderTop: '3px solid #38bdf8',
+            borderRadius: 'var(--radius-lg)',
+            padding: '1.65rem'
+          }}>
+            <h3 className="font-serif" style={{ fontSize: '1.2rem', color: '#7dd3fc', marginBottom: '0.65rem', fontWeight: 700 }}>
+              🛡 Olympus (Guardian)
+            </h3>
+            <p style={{ fontSize: '0.88rem', color: 'var(--cosmic-silver)', lineHeight: '1.65' }}>
+              Penjaga keamanan dan penegak keadilan kosmik yang menjaga ketertiban rules, melindungi kenyamanan warga, dan memastikan ruang komunitas tetap harmonis.
             </p>
           </div>
 
@@ -207,7 +222,7 @@ export default function ProfileServer() {
             borderRadius: 'var(--radius-lg)',
             padding: '1.65rem'
           }}>
-            <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#c084fc', marginBottom: '0.65rem', fontWeight: 700 }}>
+            <h3 className="font-serif" style={{ fontSize: '1.2rem', color: '#c084fc', marginBottom: '0.65rem', fontWeight: 700 }}>
               🜚 Demigod (Jembatan Informasi)
             </h3>
             <p style={{ fontSize: '0.88rem', color: 'var(--cosmic-silver)', lineHeight: '1.65' }}>
