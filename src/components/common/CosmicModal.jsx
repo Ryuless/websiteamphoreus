@@ -35,7 +35,7 @@ export default function CosmicModal({ isOpen, onClose, title, children }) {
           marginBottom: '1.75rem'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-            <div style={{
+            <div className="cosmic-modal-icon-badge" style={{
               width: '32px',
               height: '32px',
               borderRadius: 'var(--radius-sm)',

@@ -14,10 +14,13 @@ import {
   VolumeX,
   Trophy,
   Crown,
-  User
+  User,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCosmicData } from '../../context/CosmicDataContext';
+import { useTheme } from '../../context/ThemeContext';
 import { isExcludedVoiceChannel } from '../../utils/voiceFilters';
 import DiscordLoginModal from '../common/DiscordLoginModal';
 
@@ -46,6 +49,7 @@ export default function Navbar() {
   const dropdownRef = useRef(null);
   const { discordUser, currentUser, logoutDiscord, logout } = useAuth();
   const { memberActivity } = useCosmicData();
+  const { isLight, toggleTheme } = useTheme();
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -280,8 +284,18 @@ export default function Navbar() {
           </li>
         </ul>
 
-        {/* Right Controls: Discord Auth Pill + Mobile Hamburger */}
-        <div className="nav-auth-group" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', position: 'relative' }} ref={dropdownRef}>
+        {/* Right Controls: Theme Toggle + Discord Auth Pill + Mobile Hamburger */}
+        <div className="nav-auth-group" style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', position: 'relative' }} ref={dropdownRef}>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="theme-toggle-btn"
+            aria-label={isLight ? 'Ubah ke Mode Gelap' : 'Ubah ke Mode Terang'}
+            title={isLight ? 'Mode Gelap (Dark Mode)' : 'Mode Terang (Light Mode)'}
+          >
+            {isLight ? <Moon size={16} /> : <Sun size={16} />}
+          </button>
+
           {activeAccount ? (
             <>
               <button

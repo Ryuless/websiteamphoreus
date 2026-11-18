@@ -8,7 +8,7 @@ export default function TelemetryBar() {
     <div className="telemetry-ticker">
       <div className="telemetry-inner">
         <div className="telemetry-left">
-          <div style={{
+          <div className="telemetry-pill telemetry-pill-live" style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: '0.45rem',
@@ -23,7 +23,7 @@ export default function TelemetryBar() {
             <span style={{ color: '#fff' }}>LIVE</span>
           </div>
 
-          <div style={{
+          <div className="telemetry-pill telemetry-pill-members" style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: '6px',
@@ -38,7 +38,7 @@ export default function TelemetryBar() {
             <span style={{ color: 'var(--cosmic-text-muted)' }}>/ {discordMetrics.totalMembers ?? 0}</span>
           </div>
 
-          <div style={{
+          <div className="telemetry-pill telemetry-pill-bot" style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: '6px',
@@ -53,7 +53,7 @@ export default function TelemetryBar() {
             <span style={{ color: 'var(--cosmic-text-muted)' }}>/ {discordMetrics.totalBots ?? 0}</span>
           </div>
 
-          <div style={{
+          <div className="telemetry-pill telemetry-pill-staff" style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: '6px',

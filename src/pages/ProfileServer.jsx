@@ -59,7 +59,7 @@ export default function ProfileServer() {
 
         {/* Right Column: Visual Codex & Telemetry */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
-          <div style={{
+          <div className="profile-codex-visual" style={{
             position: 'relative',
             height: '270px',
             backgroundImage: `url(${serverProfile.heroImageUrl})`,
@@ -70,12 +70,12 @@ export default function ProfileServer() {
             boxShadow: 'var(--shadow-celestial-md)',
             overflow: 'hidden'
           }}>
-            <div style={{
+            <div className="profile-codex-scrim" style={{
               position: 'absolute',
               inset: 0,
               background: 'linear-gradient(180deg, transparent 45%, rgba(2, 5, 14, 0.95) 100%)'
             }} />
-            <div style={{
+            <div className="profile-codex-coord" style={{
               position: 'absolute',
               bottom: '1rem',
               left: '1rem',

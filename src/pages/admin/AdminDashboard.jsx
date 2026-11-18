@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useCosmicData } from '../../context/CosmicDataContext';
+import { useTheme } from '../../context/ThemeContext';
 import CosmicModal from '../../components/common/CosmicModal';
 import RealtimeAnalyticsPanel from '../../components/admin/RealtimeAnalyticsPanel';
 import {
@@ -25,11 +26,14 @@ import {
   Sparkles,
   Compass,
   Gamepad2,
-  RefreshCw
+  RefreshCw,
+  Sun,
+  Moon
 } from 'lucide-react';
 
 export default function AdminDashboard() {
   const { currentUser, logout } = useAuth();
+  const { isLight, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const {
     serverProfile,
@@ -329,6 +333,18 @@ export default function AdminDashboard() {
               <span className="telemetry-pulse" style={{ backgroundColor: syncStatus.mode === 'firestore_live' ? 'var(--cosmic-emerald)' : 'var(--cosmic-cyan)' }}></span>
               <span>{syncStatus.mode === 'firestore_live' ? 'FIRESTORE CLOUD TERSAMBUNG' : 'MODE DRAF LOKAL'}</span>
             </span>
+
+            {/* Theme Toggle Pill */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="astral-btn astral-btn-ghost astral-btn-pill"
+              style={{ padding: '0.45rem 0.95rem', fontSize: '0.74rem', gap: '0.4rem' }}
+              title={isLight ? 'Ubah ke Mode Gelap' : 'Ubah ke Mode Terang'}
+            >
+              {isLight ? <Moon size={13} /> : <Sun size={13} color="var(--cosmic-gold-bright)" />}
+              <span>{isLight ? 'DARK MODE' : 'LIGHT MODE'}</span>
+            </button>
 
             {/* View Portal Public Site Pill */}
             <Link

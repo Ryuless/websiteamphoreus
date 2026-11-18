@@ -127,6 +127,7 @@ export default function Footer() {
                 <Link
                   key={link.to}
                   to={link.to}
+                  className="footer-nav-link"
                   style={{
                     color: 'var(--cosmic-silver)',
                     textDecoration: 'none',
@@ -136,14 +137,6 @@ export default function Footer() {
                     border: '1px solid var(--cosmic-border-dim)',
                     transition: 'all 0.2s ease',
                     textAlign: 'center'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = 'var(--cosmic-cyan)';
-                    e.currentTarget.style.color = '#fff';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = 'var(--cosmic-border-dim)';
-                    e.currentTarget.style.color = 'var(--cosmic-silver)';
                   }}
                 >
                   {link.label}

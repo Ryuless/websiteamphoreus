@@ -1514,3 +1514,745 @@ body.celestial-body {
     grid-template-columns: 1fr !important;
   }
 }
+
+/* ==========================================================================
+   THEME TOGGLE BUTTON & CELESTIAL LIGHT MODE SYSTEM (PUBLIC + ADMIN)
+   ========================================================================== */
+
+.theme-toggle-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--cosmic-border-mid);
+  background: linear-gradient(135deg, rgba(16, 28, 62, 0.85) 0%, rgba(7, 13, 30, 0.94) 100%);
+  color: var(--cosmic-gold-bright);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.14);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.theme-toggle-btn:hover {
+  border-color: var(--cosmic-gold-bright);
+  transform: translateY(-1px) rotate(12deg);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 16px var(--cosmic-gold-glow);
+}
+
+/* Light Mode Token Overrides */
+[data-theme="light"] {
+  color-scheme: light;
+  --cosmic-void: #edf3fb;
+  --cosmic-abyss: #e3ecf8;
+  --cosmic-deep: #d7e3f4;
+  --cosmic-surface: rgba(255, 255, 255, 0.84);
+  --cosmic-surface-elevated: rgba(255, 255, 255, 0.94);
+  --cosmic-glass: rgba(255, 255, 255, 0.78);
+  --cosmic-glass-active: rgba(240, 247, 255, 0.96);
+
+  --cosmic-border-dim: rgba(15, 23, 42, 0.11);
+  --cosmic-border-mid: rgba(2, 132, 199, 0.28);
+  --cosmic-border-bright: rgba(2, 132, 199, 0.58);
+  --cosmic-border-gold: rgba(180, 83, 9, 0.32);
+  --cosmic-border-gold-bright: rgba(180, 83, 9, 0.62);
+  --cosmic-hairline: rgba(15, 23, 42, 0.12);
+  --cosmic-hairline-bright: rgba(2, 132, 199, 0.4);
+
+  --cosmic-gold: #b45309;
+  --cosmic-gold-bright: #92400e;
+  --cosmic-gold-glow: rgba(217, 119, 6, 0.26);
+  --cosmic-gold-muted: rgba(217, 119, 6, 0.14);
+  --cosmic-cyan: #0284c7;
+  --cosmic-cyan-bright: #0369a1;
+  --cosmic-cyan-glow: rgba(2, 132, 199, 0.22);
+  --cosmic-cyan-muted: rgba(2, 132, 199, 0.12);
+  --cosmic-purple: #6d28d9;
+  --cosmic-purple-glow: rgba(109, 40, 217, 0.2);
+  --cosmic-silver: #1e293b;
+  --cosmic-text-dim: #475569;
+  --cosmic-text-muted: #64748b;
+  --cosmic-crimson: #be123c;
+  --cosmic-crimson-glow: rgba(190, 18, 60, 0.2);
+  --cosmic-emerald: #047857;
+  --cosmic-emerald-glow: rgba(4, 120, 87, 0.18);
+
+  --shadow-celestial-sm: 0 4px 16px -4px rgba(15, 23, 42, 0.09), 0 1px 3px rgba(15, 23, 42, 0.05);
+  --shadow-celestial-md: 0 12px 30px -8px rgba(15, 23, 42, 0.13), 0 2px 8px rgba(2, 132, 199, 0.08);
+  --shadow-celestial-gold: 0 12px 30px -8px rgba(180, 83, 9, 0.16), 0 2px 8px rgba(217, 119, 6, 0.1);
+  --shadow-celestial-hover: 0 18px 40px -10px rgba(15, 23, 42, 0.16), 0 0 24px -4px rgba(217, 119, 6, 0.18);
+}
+
+/* Sunlit Galactic Sky Base for Light Theme */
+[data-theme="light"] html,
+[data-theme="light"] body.celestial-body {
+  background-color: #f3f6fc;
+  color: #1e293b;
+  background-image:
+    radial-gradient(ellipse 68% 54% at 80% 12%, rgba(254, 240, 138, 0.42), rgba(251, 191, 36, 0.14) 40%, transparent 72%),
+    radial-gradient(ellipse 75% 55% at 18% 28%, rgba(186, 230, 253, 0.36), transparent 65%),
+    radial-gradient(ellipse 60% 50% at 22% 82%, rgba(221, 214, 254, 0.28), transparent 65%),
+    linear-gradient(165deg, #f8fafd 0%, #eef3fb 52%, #f4f1fb 100%);
+}
+
+[data-theme="light"] .theme-toggle-btn {
+  background: linear-gradient(135deg, #ffffff 0%, #fef9e7 100%);
+  color: #92400e;
+  border-color: rgba(217, 119, 6, 0.35);
+  box-shadow: 0 4px 12px rgba(180, 83, 9, 0.12);
+}
+
+[data-theme="light"] .theme-toggle-btn:hover {
+  border-color: var(--cosmic-gold);
+  color: #b45309;
+  box-shadow: 0 6px 18px rgba(217, 119, 6, 0.22);
+}
+
+/* Telemetry Bar & Navbar Light Mode */
+[data-theme="light"] .telemetry-ticker {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  color: #475569;
+}
+
+[data-theme="light"] .astral-nav {
+  background: rgba(255, 255, 255, 0.82);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .brand-title {
+  color: #0f172a;
+  text-shadow: none;
+}
+
+[data-theme="light"] .brand-subtitle {
+  color: #b45309;
+  text-shadow: none;
+}
+
+[data-theme="light"] .brand-sigil {
+  background: linear-gradient(135deg, #fef3c7 0%, #e0f2fe 100%);
+  border-color: rgba(2, 132, 199, 0.45);
+  color: #0369a1;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.16);
+}
+
+[data-theme="light"] .nav-links {
+  background: rgba(241, 245, 252, 0.88);
+  border-color: rgba(15, 23, 42, 0.1);
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .nav-links.mobile-open {
+  background: rgba(255, 255, 255, 0.97);
+  border-color: rgba(2, 132, 199, 0.25);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
+}
+
+[data-theme="light"] .nav-item a {
+  color: #334155;
+}
+
+[data-theme="light"] .nav-item a:hover {
+  color: #0369a1;
+  background: rgba(2, 132, 199, 0.1);
+  text-shadow: none;
+}
+
+[data-theme="light"] .nav-item a.active {
+  color: #ffffff;
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  border-color: #0284c7;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.3);
+  text-shadow: none;
+}
+
+[data-theme="light"] .nav-user-pill {
+  background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+  color: #0f172a;
+  border-color: rgba(2, 132, 199, 0.28);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .nav-user-dropdown {
+  background: rgba(255, 255, 255, 0.97);
+  border-color: rgba(2, 132, 199, 0.24);
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.16);
+}
+
+[data-theme="light"] .mobile-toggle-btn {
+  background: linear-gradient(135deg, #ffffff 0%, #eef4fc 100%) !important;
+  border-color: rgba(2, 132, 199, 0.3) !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Home Hero & HUD Bar Light Mode */
+[data-theme="light"] .celestial-container > h1.font-serif {
+  color: #000000 !important;
+  text-shadow: none !important;
+}
+
+[data-theme="light"] .celestial-container > p {
+  text-shadow: none !important;
+}
+
+[data-theme="light"] .hero-hud-bar {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(244, 248, 255, 0.92) 100%) !important;
+  border-color: rgba(2, 132, 199, 0.22) !important;
+  box-shadow: 0 12px 32px -6px rgba(15, 23, 42, 0.12), 0 0 20px -4px rgba(217, 119, 6, 0.12) !important;
+}
+
+/* Live Discord Beacon Light Mode */
+[data-theme="light"] .discord-beacon-card {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(245, 249, 255, 0.94) 100%) !important;
+  border-color: rgba(2, 132, 199, 0.24) !important;
+  box-shadow: 0 14px 36px -8px rgba(15, 23, 42, 0.12) !important;
+}
+
+[data-theme="light"] .discord-metric-pod-cyan {
+  background: linear-gradient(145deg, rgba(240, 249, 255, 0.95) 0%, rgba(255, 255, 255, 0.96) 100%) !important;
+  border-color: rgba(2, 132, 199, 0.26) !important;
+  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.08) !important;
+}
+
+[data-theme="light"] .discord-metric-pod-gold {
+  background: linear-gradient(145deg, rgba(255, 251, 235, 0.96) 0%, rgba(255, 255, 255, 0.96) 100%) !important;
+  border-color: rgba(180, 83, 9, 0.28) !important;
+  box-shadow: 0 6px 18px rgba(180, 83, 9, 0.08) !important;
+}
+
+[data-theme="light"] .discord-metric-pod-purple {
+  background: linear-gradient(145deg, rgba(245, 243, 255, 0.96) 0%, rgba(255, 255, 255, 0.96) 100%) !important;
+  border-color: rgba(109, 40, 217, 0.25) !important;
+  box-shadow: 0 6px 18px rgba(109, 40, 217, 0.08) !important;
+}
+
+/* Primary Cards, Titles, Buttons, Tabs, Inputs, Modals & Footer in Light Mode */
+[data-theme="light"] .astral-frame {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(246, 250, 255, 0.92) 100%);
+  border-color: rgba(15, 23, 42, 0.11);
+  box-shadow: var(--shadow-celestial-sm);
+}
+
+[data-theme="light"] .astral-frame-gold {
+  background: linear-gradient(155deg, rgba(255, 253, 245, 0.92) 0%, rgba(254, 247, 232, 0.94) 100%);
+  border-color: rgba(180, 83, 9, 0.28);
+  box-shadow: var(--shadow-celestial-gold);
+}
+
+[data-theme="light"] .cosmic-section-title {
+  background: none;
+  -webkit-background-clip: initial;
+  -webkit-text-fill-color: #000000;
+  color: #000000;
+  filter: none;
+}
+
+[data-theme="light"] .cosmic-subtitle {
+  color: #1e3a8a;
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.85);
+}
+
+/* Buttons in Light Mode */
+[data-theme="light"] .astral-btn {
+  background: linear-gradient(135deg, rgba(224, 242, 254, 0.95) 0%, rgba(255, 255, 255, 0.96) 100%);
+  color: #0369a1;
+  border-color: rgba(2, 132, 199, 0.45);
+  box-shadow: 0 4px 14px -2px rgba(2, 132, 199, 0.16);
+}
+
+[data-theme="light"] .astral-btn:hover {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff;
+  border-color: #0284c7;
+  box-shadow: 0 8px 22px -4px rgba(2, 132, 199, 0.35);
+}
+
+[data-theme="light"] .astral-btn-gold {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff;
+  border-color: #d97706;
+  box-shadow: 0 6px 18px -3px rgba(217, 119, 6, 0.35);
+}
+
+[data-theme="light"] .astral-btn-gold:hover {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  color: #ffffff;
+  border-color: #b45309;
+  box-shadow: 0 8px 24px -3px rgba(180, 83, 9, 0.45);
+}
+
+[data-theme="light"] .astral-btn-ghost {
+  background: rgba(255, 255, 255, 0.92);
+  color: #1e293b;
+  border-color: rgba(15, 23, 42, 0.16);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .astral-btn-ghost:hover {
+  background: #ffffff;
+  color: #0369a1;
+  border-color: var(--cosmic-cyan);
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.16);
+}
+
+[data-theme="light"] .astral-btn-cyan {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff;
+  border-color: #0284c7;
+}
+
+[data-theme="light"] .astral-btn-crimson,
+[data-theme="light"] .astral-btn-danger {
+  background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+  color: #ffffff;
+  border-color: #e11d48;
+  box-shadow: 0 4px 14px rgba(225, 29, 72, 0.25);
+}
+
+[data-theme="light"] .cosmic-tab-bar {
+  background: rgba(226, 236, 249, 0.85);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .cosmic-tab-item {
+  color: #475569;
+}
+
+[data-theme="light"] .cosmic-tab-item:hover {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.78);
+}
+
+[data-theme="light"] .cosmic-tab-item.active {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff;
+  border-color: #0284c7;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.28);
+}
+
+[data-theme="light"] .cosmic-input,
+[data-theme="light"] .cosmic-select,
+[data-theme="light"] .cosmic-textarea {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #0f172a;
+}
+
+[data-theme="light"] .cosmic-input::placeholder,
+[data-theme="light"] .cosmic-textarea::placeholder {
+  color: #94a3b8;
+}
+
+[data-theme="light"] .cosmic-select option {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+[data-theme="light"] .cosmic-label {
+  color: #334155;
+}
+
+[data-theme="light"] .celestial-pill {
+  background: rgba(239, 246, 255, 0.92);
+  border-color: rgba(2, 132, 199, 0.28);
+  color: #0369a1;
+}
+
+[data-theme="light"] .celestial-pill-gold {
+  background: rgba(254, 243, 199, 0.94);
+  border-color: rgba(180, 83, 9, 0.36);
+  color: #92400e;
+}
+
+[data-theme="light"] .celestial-pill-emerald {
+  background: rgba(209, 250, 229, 0.94);
+  border-color: rgba(4, 120, 87, 0.35);
+  color: #047857;
+}
+
+[data-theme="light"] .celestial-pill-crimson {
+  background: rgba(255, 228, 230, 0.95);
+  border-color: rgba(190, 18, 60, 0.35);
+  color: #be123c;
+}
+
+[data-theme="light"] .cosmic-modal-backdrop {
+  background: rgba(15, 23, 42, 0.42);
+}
+
+[data-theme="light"] .cosmic-modal-box {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: rgba(2, 132, 199, 0.25);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+}
+
+/* Footer Light Mode */
+[data-theme="light"] .cosmic-footer,
+[data-theme="light"] .astral-footer {
+  background: linear-gradient(180deg, rgba(248, 250, 255, 0.88) 0%, rgba(232, 240, 252, 0.96) 100%) !important;
+  border-top: 1px solid rgba(15, 23, 42, 0.1) !important;
+}
+
+/* Admin Dashboard Header & Toast in Light Mode */
+[data-theme="light"] .admin-header-bar-inner {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border-color: rgba(2, 132, 199, 0.24) !important;
+  box-shadow: 0 10px 30px -8px rgba(15, 23, 42, 0.12) !important;
+}
+
+[data-theme="light"] .cosmic-notification-toast {
+  background: rgba(255, 255, 255, 0.98) !important;
+  color: #92400e !important;
+  border-color: rgba(180, 83, 9, 0.45) !important;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16) !important;
+}
+
+[data-theme="light"] .discord-metric-bar {
+  background: rgba(15, 23, 42, 0.08);
+}
+
+/* Lighten dark section bands (like Home Staff section) so Galactic Sun shines through */
+[data-theme="light"] main section[style*="rgba(6, 12, 28"],
+[data-theme="light"] main section[style*="rgba(3, 7, 18"] {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(241, 246, 255, 0.72) 100%) !important;
+}
+
+/* Lighten dark hero badge pill in Home */
+[data-theme="light"] .celestial-container > .font-mono[style*="rgba(8, 16, 40"] {
+  background: linear-gradient(135deg, rgba(254, 243, 199, 0.9) 0%, rgba(255, 255, 255, 0.94) 100%) !important;
+  box-shadow: 0 4px 16px rgba(180, 83, 9, 0.14) !important;
+}
+
+/* Smart Inline Dark Surface Adaptation across Public Pages, Modals, Dropdown & Admin Dashboard */
+[data-theme="light"] .astral-frame [style*="rgba(8, 16, 40"],
+[data-theme="light"] .astral-frame [style*="rgba(8, 16, 38"],
+[data-theme="light"] .astral-frame [style*="rgba(8, 18, 42"],
+[data-theme="light"] .astral-frame [style*="rgba(8, 14, 32"],
+[data-theme="light"] .astral-frame [style*="rgba(8, 24, 20"],
+[data-theme="light"] .astral-frame [style*="rgba(10, 18, 42"],
+[data-theme="light"] .astral-frame [style*="rgba(10, 18, 44"],
+[data-theme="light"] .astral-frame [style*="rgba(12, 16, 32"],
+[data-theme="light"] .astral-frame [style*="rgba(12, 18, 42"],
+[data-theme="light"] .astral-frame [style*="rgba(12, 22, 52"],
+[data-theme="light"] .astral-frame [style*="rgba(14, 24, 54"],
+[data-theme="light"] .astral-frame [style*="rgba(14, 26, 56"],
+[data-theme="light"] .astral-frame [style*="rgba(14, 28, 60"],
+[data-theme="light"] .astral-frame [style*="rgba(15, 23, 48"],
+[data-theme="light"] .astral-frame [style*="rgba(15, 25, 55"],
+[data-theme="light"] .astral-frame [style*="rgba(15, 25, 58"],
+[data-theme="light"] .astral-frame [style*="rgba(16, 28, 64"],
+[data-theme="light"] .astral-frame [style*="rgba(16, 30, 68"],
+[data-theme="light"] .astral-frame [style*="rgba(18, 16, 38"],
+[data-theme="light"] .astral-frame [style*="rgba(6, 12, 28"],
+[data-theme="light"] .astral-frame [style*="rgba(6, 12, 30"],
+[data-theme="light"] .astral-frame [style*="rgba(6, 12, 32"],
+[data-theme="light"] .astral-frame [style*="rgba(6, 32, 28"],
+[data-theme="light"] .astral-frame [style*="rgba(6, 36, 28"],
+[data-theme="light"] .astral-frame [style*="rgba(5, 10, 24"],
+[data-theme="light"] .astral-frame [style*="rgba(5, 10, 26"],
+[data-theme="light"] .astral-frame [style*="rgba(5, 11, 28"],
+[data-theme="light"] .astral-frame [style*="rgba(28, 22, 10"],
+[data-theme="light"] .astral-frame [style*="rgba(30, 24, 10"],
+[data-theme="light"] .astral-frame [style*="rgba(48, 14, 22"],
+[data-theme="light"] .astral-frame [style*="rgba(28, 16, 44"],
+[data-theme="light"] .astral-frame [style*="rgb(17, 22, 42)"],
+[data-theme="light"] .astral-frame [style*="#11162a"],
+[data-theme="light"] .nav-user-dropdown [style*="rgba(8, 16, 40"],
+[data-theme="light"] .nav-user-dropdown [style*="rgba(8, 16, 38"],
+[data-theme="light"] .nav-user-dropdown [style*="rgba(5, 11, 28"],
+[data-theme="light"] .nav-user-dropdown [style*="rgba(12, 20, 44"],
+[data-theme="light"] .nav-user-dropdown [style*="rgba(10, 18, 42"],
+[data-theme="light"] .cosmic-modal-box [style*="rgba(8, 16, 40"],
+[data-theme="light"] .cosmic-modal-box [style*="rgba(10, 18, 42"],
+[data-theme="light"] .cosmic-modal-box [style*="rgba(6, 12, 28"] {
+  background: rgba(241, 246, 253, 0.92) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05) !important;
+}
+
+/* GameSite & Portal cards that override astral-frame background inline */
+[data-theme="light"] .astral-frame[style*="rgba(16, 30, 68"],
+[data-theme="light"] .astral-frame[style*="rgba(6, 32, 28"] {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(242, 248, 255, 0.95) 100%) !important;
+  border-color: rgba(2, 132, 199, 0.25) !important;
+}
+
+/* Convert ALL inline white & washed-out pale text across entire pages, cards, modals & admin to high-contrast dark ink */
+[data-theme="light"] .celestial-container :not(.user-profile-banner):not(.user-profile-banner *):not(.astral-btn):not(.astral-btn *):not(.discord-oauth-btn):not(.discord-oauth-btn *):not(.celestial-pill)[style*="color: rgb(255, 255, 255)"],
+[data-theme="light"] .celestial-container :not(.user-profile-banner):not(.user-profile-banner *):not(.astral-btn):not(.astral-btn *):not(.discord-oauth-btn):not(.discord-oauth-btn *)[style*="color: rgb(248, 250, 252)"],
+[data-theme="light"] .celestial-container :not(.user-profile-banner):not(.user-profile-banner *):not(.astral-btn):not(.astral-btn *):not(.discord-oauth-btn):not(.discord-oauth-btn *)[style*="color: rgb(241, 245, 249)"],
+[data-theme="light"] .celestial-container :not(.user-profile-banner):not(.user-profile-banner *):not(.astral-btn):not(.astral-btn *):not(.discord-oauth-btn):not(.discord-oauth-btn *)[style*="color: rgb(226, 232, 240)"],
+[data-theme="light"] .hero-hud-bar [style*="color: rgb(255, 255, 255)"],
+[data-theme="light"] .nav-user-dropdown :not(.astral-btn):not(.astral-btn *)[style*="color: rgb(255, 255, 255)"],
+[data-theme="light"] .admin-header-bar-inner :not(.astral-btn):not(.astral-btn *)[style*="color: rgb(255, 255, 255)"],
+[data-theme="light"] .cosmic-modal-box :not(.astral-btn):not(.astral-btn *):not(.discord-oauth-btn):not(.discord-oauth-btn *)[style*="color: rgb(255, 255, 255)"],
+[data-theme="light"] .cosmic-footer [style*="color: rgb(255, 255, 255)"],
+[data-theme="light"] .astral-footer [style*="color: rgb(255, 255, 255)"] {
+  color: #0f172a !important;
+  text-shadow: none !important;
+}
+
+/* Deepen pastel/neon inline accent text across entire pages & cards so it stays crisp on light sky & white cards */
+[data-theme="light"] .celestial-container [style*="color: rgb(243, 232, 255)"],
+[data-theme="light"] .celestial-container [style*="color: rgb(233, 213, 255)"],
+[data-theme="light"] .celestial-container [style*="color: rgb(192, 132, 252)"] {
+  color: #6d28d9 !important;
+  text-shadow: none !important;
+}
+
+[data-theme="light"] .celestial-container [style*="color: rgb(253, 224, 71)"],
+[data-theme="light"] .celestial-container [style*="color: rgb(251, 191, 36)"] {
+  color: #92400e !important;
+}
+
+[data-theme="light"] .celestial-container [style*="color: rgb(125, 211, 252)"],
+[data-theme="light"] .celestial-container [style*="color: rgb(186, 230, 253)"],
+[data-theme="light"] .hero-hud-bar [style*="color: rgb(186, 230, 253)"] {
+  color: #0369a1 !important;
+}
+
+[data-theme="light"] .celestial-container [style*="color: rgb(252, 165, 165)"],
+[data-theme="light"] .celestial-container [style*="color: rgb(251, 113, 133)"] {
+  color: #be123c !important;
+}
+
+[data-theme="light"] .celestial-container [style*="color: rgb(52, 211, 153)"] {
+  color: #047857 !important;
+}
+
+/* Preserve crisp dark pills & white text over image/banner overlays in Light Mode */
+[data-theme="light"] .user-profile-banner .user-profile-banner-btn {
+  background: rgba(15, 23, 42, 0.76) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.32) !important;
+}
+
+[data-theme="light"] .user-profile-banner-editor {
+  background: rgba(246, 250, 255, 0.96) !important;
+}
+
+[data-theme="light"] .user-profile-banner-editor button[style*="linear-gradient"],
+[data-theme="light"] .user-profile-banner-editor button[style*="linear-gradient"] * {
+  color: #ffffff !important;
+}
+
+/* Preserve white text on dark-scrim photo hero cards (e.g. MinecraftRealmPage hero image) */
+[data-theme="light"] .astral-frame [style*="background-image: url"] [style*="color: rgb(255, 255, 255)"],
+[data-theme="light"] .astral-frame [style*="background-image: url"] h1,
+[data-theme="light"] .astral-frame [style*="background-image: url"] h2,
+[data-theme="light"] .astral-frame [style*="background-image: url"] p {
+  color: #ffffff !important;
+}
+
+/* Keep chart axis labels legible in Light Mode */
+[data-theme="light"] svg text {
+  fill: #475569;
+}
+
+/* ==========================================================================
+   LIGHT MODE — TARGETED POLISH FOR CAROUSEL, NOTIFICATION, TELEMETRY,
+   FOOTER NAV, PROFILE CODEX & ICON BADGES
+   ========================================================================== */
+
+/* 1. MythicCarousel Light Mode */
+.carousel-nav-btn:hover {
+  background: rgba(56, 189, 248, 0.25) !important;
+  border-color: var(--cosmic-cyan) !important;
+  color: #ffffff !important;
+  transform: scale(1.08);
+}
+
+[data-theme="light"] .astral-carousel-wrapper {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(241, 247, 255, 0.96) 100%) !important;
+  border-color: rgba(2, 132, 199, 0.24) !important;
+  box-shadow: 0 16px 40px -10px rgba(15, 23, 42, 0.14), 0 0 24px -6px rgba(217, 119, 6, 0.12) !important;
+}
+
+[data-theme="light"] .astral-carousel-wrapper:hover {
+  border-color: rgba(2, 132, 199, 0.48) !important;
+  box-shadow: 0 20px 48px -10px rgba(15, 23, 42, 0.18), 0 0 28px -4px rgba(2, 132, 199, 0.18) !important;
+}
+
+[data-theme="light"] .astral-carousel-wrapper .carousel-vignette-layer {
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.92) 0%, rgba(244, 248, 255, 0.86) 58%, rgba(254, 249, 235, 0.72) 100%) !important;
+}
+
+[data-theme="light"] .astral-carousel-wrapper .carousel-glow-layer {
+  background: radial-gradient(ellipse at 85% 25%, rgba(251, 191, 36, 0.2), transparent 60%) !important;
+}
+
+[data-theme="light"] .astral-carousel-wrapper h3 {
+  color: #0f172a !important;
+  text-shadow: none !important;
+}
+
+[data-theme="light"] .astral-carousel-wrapper p {
+  color: #334155 !important;
+}
+
+[data-theme="light"] .astral-carousel-wrapper .carousel-nav-btn {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(2, 132, 199, 0.28) !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1) !important;
+}
+
+[data-theme="light"] .astral-carousel-wrapper .carousel-nav-btn:hover {
+  background: #0284c7 !important;
+  border-color: #0284c7 !important;
+  color: #ffffff !important;
+}
+
+[data-theme="light"] .astral-carousel-wrapper button[aria-label^="Slide ke"][style*="rgba(255, 255, 255"] {
+  background: rgba(15, 23, 42, 0.2) !important;
+}
+
+/* 2. Icon Badges (LiveDiscordBeacon & CosmicModal Sparkles) */
+[data-theme="light"] .beacon-icon-badge,
+[data-theme="light"] .cosmic-modal-icon-badge {
+  background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%) !important;
+  border-color: rgba(2, 132, 199, 0.45) !important;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.18) !important;
+}
+
+[data-theme="light"] .cosmic-close-btn {
+  background: rgba(241, 245, 249, 0.95);
+  border-color: rgba(15, 23, 42, 0.15);
+  color: #334155;
+}
+
+[data-theme="light"] .cosmic-close-btn:hover {
+  background: rgba(225, 29, 72, 0.12);
+  border-color: #e11d48;
+  color: #be123c;
+}
+
+/* 3. Footer Navigation Links (NAVIGASI SEKTOR) */
+.footer-nav-link:hover {
+  border-color: var(--cosmic-cyan) !important;
+  color: #ffffff !important;
+}
+
+[data-theme="light"] .footer-nav-link {
+  background: rgba(241, 246, 253, 0.95) !important;
+  border-color: rgba(2, 132, 199, 0.18) !important;
+  color: #1e293b !important;
+  font-weight: 500;
+}
+
+[data-theme="light"] .footer-nav-link:hover {
+  background: #e0f2fe !important;
+  border-color: #0284c7 !important;
+  color: #0369a1 !important;
+}
+
+/* 4. Celestial Notification Bar (WARTA TERBARU) */
+[data-theme="light"] .celestial-notification-bar {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(240, 247, 255, 0.96) 100%) !important;
+  border-color: rgba(2, 132, 199, 0.25) !important;
+  box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.12) !important;
+}
+
+[data-theme="light"] .celestial-notification-bar strong {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .celestial-notification-bar span {
+  color: #475569;
+}
+
+[data-theme="light"] .celestial-notification-bar .celestial-pill-gold span {
+  color: #92400e !important;
+}
+
+[data-theme="light"] .celestial-notification-bar a {
+  background: #e0f2fe !important;
+  border-color: rgba(2, 132, 199, 0.35) !important;
+  color: #0369a1 !important;
+}
+
+[data-theme="light"] .celestial-notification-bar a span {
+  color: #0369a1 !important;
+}
+
+[data-theme="light"] .celestial-notification-bar a:hover {
+  background: #0284c7 !important;
+  color: #ffffff !important;
+}
+
+[data-theme="light"] .celestial-notification-bar a:hover span {
+  color: #ffffff !important;
+}
+
+[data-theme="light"] .celestial-notification-bar button[aria-label="Tutup warta pengumuman"] {
+  color: #64748b !important;
+}
+
+[data-theme="light"] .celestial-notification-bar button[aria-label="Tutup warta pengumuman"]:hover {
+  color: #0f172a !important;
+}
+
+/* 5. Telemetry Bar Metric Pills (TELEMETRY, WARGA ONLINE, SENTINEL BOT, DEWAN STAFF) */
+[data-theme="light"] .telemetry-pill-live {
+  background: rgba(224, 242, 254, 0.92) !important;
+  border-color: rgba(2, 132, 199, 0.32) !important;
+}
+
+[data-theme="light"] .telemetry-pill-live [style*="color: rgb(255, 255, 255)"] {
+  color: #0f172a !important;
+  font-weight: 700;
+}
+
+[data-theme="light"] .telemetry-pill-members {
+  background: rgba(240, 249, 255, 0.95) !important;
+  border-color: rgba(2, 132, 199, 0.25) !important;
+  color: #334155 !important;
+}
+
+[data-theme="light"] .telemetry-pill-members strong {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .telemetry-pill-bot {
+  background: rgba(255, 251, 235, 0.95) !important;
+  border-color: rgba(180, 83, 9, 0.28) !important;
+  color: #334155 !important;
+}
+
+[data-theme="light"] .telemetry-pill-bot strong {
+  color: #92400e !important;
+}
+
+[data-theme="light"] .telemetry-pill-staff {
+  background: rgba(245, 243, 255, 0.95) !important;
+  border-color: rgba(109, 40, 217, 0.25) !important;
+  color: #334155 !important;
+}
+
+[data-theme="light"] .telemetry-pill-staff strong {
+  color: #6d28d9 !important;
+}
+
+/* 6. ProfileServer Visual Codex & Coordinate Pill */
+[data-theme="light"] .profile-codex-scrim {
+  background: linear-gradient(180deg, transparent 48%, rgba(248, 250, 255, 0.88) 100%) !important;
+}
+
+[data-theme="light"] .profile-codex-coord {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(2, 132, 199, 0.28) !important;
+  color: #334155 !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.1) !important;
+}
+
+/* 7. Additional dark sub-cards (NewsPage, etc.) */
+[data-theme="light"] .astral-frame [style*="rgba(8, 16, 42"] {
+  background: rgba(241, 246, 253, 0.94) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}

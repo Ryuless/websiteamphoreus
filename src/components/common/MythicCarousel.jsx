@@ -63,6 +63,7 @@ export default function MythicCarousel({ items = [] }) {
 
       {/* Multi-layered Vignette & Soft Gradient Mesh */}
       <div
+        className="carousel-vignette-layer"
         style={{
           position: 'absolute',
           inset: 0,
@@ -71,6 +72,7 @@ export default function MythicCarousel({ items = [] }) {
         }}
       />
       <div
+        className="carousel-glow-layer"
         style={{
           position: 'absolute',
           inset: 0,
@@ -109,6 +111,7 @@ export default function MythicCarousel({ items = [] }) {
             type="button"
             onClick={handlePrev}
             aria-label="Item Sebelumnya"
+            className="carousel-nav-btn"
             style={{
               width: '42px',
               height: '42px',
@@ -122,18 +125,6 @@ export default function MythicCarousel({ items = [] }) {
               justifyContent: 'center',
               boxShadow: '0 4px 15px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.15)',
               transition: 'all 0.25s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(56, 189, 248, 0.25)';
-              e.currentTarget.style.borderColor = 'var(--cosmic-cyan)';
-              e.currentTarget.style.color = '#fff';
-              e.currentTarget.style.transform = 'scale(1.08)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(8, 16, 38, 0.75)';
-              e.currentTarget.style.borderColor = 'var(--cosmic-border-mid)';
-              e.currentTarget.style.color = 'var(--cosmic-silver)';
-              e.currentTarget.style.transform = 'scale(1)';
             }}
           >
             <ChevronLeft size={20} />
@@ -143,6 +134,7 @@ export default function MythicCarousel({ items = [] }) {
             type="button"
             onClick={handleNext}
             aria-label="Item Berikutnya"
+            className="carousel-nav-btn"
             style={{
               width: '42px',
               height: '42px',
@@ -156,18 +148,6 @@ export default function MythicCarousel({ items = [] }) {
               justifyContent: 'center',
               boxShadow: '0 4px 15px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.15)',
               transition: 'all 0.25s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(56, 189, 248, 0.25)';
-              e.currentTarget.style.borderColor = 'var(--cosmic-cyan)';
-              e.currentTarget.style.color = '#fff';
-              e.currentTarget.style.transform = 'scale(1.08)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(8, 16, 38, 0.75)';
-              e.currentTarget.style.borderColor = 'var(--cosmic-border-mid)';
-              e.currentTarget.style.color = 'var(--cosmic-silver)';
-              e.currentTarget.style.transform = 'scale(1)';
             }}
           >
             <ChevronRight size={20} />

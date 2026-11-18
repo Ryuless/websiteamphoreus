@@ -70,6 +70,7 @@ export default function LiveDiscordBeacon() {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', minWidth: 0 }}>
           <div
+            className="beacon-icon-badge"
             style={{
               width: '46px',
               height: '46px',
