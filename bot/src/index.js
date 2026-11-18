@@ -5,6 +5,7 @@ import { fileURLToPath } from "url";
 import { CONFIG } from "./config.js";
 import { syncGuildTelemetry } from "./services/discordSync.js";
 import { handleNewMemberJoin } from "./services/welcomeService.js";
+import { handleMemberLeave } from "./services/goodbyeService.js";
 import { handleChannelRelay } from "./services/relayService.js";
 import { startScheduler } from "./services/schedulerService.js";
 import { startActionListener } from "./services/actionListener.js";
@@ -135,10 +136,11 @@ client.on("guildMemberAdd", async (member) => {
   await syncGuildTelemetry(member.guild);
 });
 
-// Member Leave Event (Analytics & Telemetry)
+// Member Leave Event (Goodbye Card, Analytics & Telemetry)
 client.on("guildMemberRemove", async (member) => {
   console.log(`[Member Left] ${member.user.tag} left ${member.guild.name}`);
   await recordMemberLeave(member);
+  await handleMemberLeave(member);
   await syncGuildTelemetry(member.guild);
 });
 

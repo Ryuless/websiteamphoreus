@@ -2,6 +2,7 @@ import { collection, query, where, onSnapshot, doc, updateDoc } from "firebase/f
 import { EmbedBuilder } from "discord.js";
 import { db } from "../firebase.js";
 import { buildWelcomePayload } from "./welcomeService.js";
+import { buildGoodbyePayload } from "./goodbyeService.js";
 import { syncAllGameFeeds } from "./gameFeedSync.js";
 
 /**
@@ -110,8 +111,9 @@ async function handleActionExecution(client, action) {
     }
   } else if (type === "TEST_WELCOME") {
     const channel = payload.channelId
-      ? client.channels.cache.get(payload.channelId)
-      : client.channels.cache.find(c => c.name.includes("welcome") || c.name.includes("gerbang"));
+      ? client.channels.cache.get(payload.channelId) ||
+        (await client.channels.fetch(payload.channelId).catch(() => null))
+      : client.channels.cache.find((c) => c.isTextBased() && (c.name.includes("welcome") || c.name.includes("gerbang")));
 
     if (channel && channel.isTextBased()) {
       const guild = channel.guild;
@@ -139,6 +141,55 @@ async function handleActionExecution(client, action) {
       });
 
       await channel.send(welcomePayload);
+    }
+  } else if (type === "TEST_GOODBYE") {
+    const channel = payload.channelId
+      ? client.channels.cache.get(payload.channelId) ||
+        (await client.channels.fetch(payload.channelId).catch(() => null))
+      : client.channels.cache.find((c) => {
+          if (!c.isTextBased()) return false;
+          const lower = (c.name || "").toLowerCase();
+          return (
+            lower.includes("goodbye") ||
+            lower.includes("goodbay") ||
+            lower.includes("farewell") ||
+            lower.includes("keluar") ||
+            lower.includes("leave")
+          );
+        });
+
+    if (channel && channel.isTextBased()) {
+      const guild = channel.guild;
+      let sampleUser = client.user;
+      try {
+        const owner = guild ? await guild.fetchOwner() : null;
+        if (owner?.user) sampleUser = owner.user;
+      } catch {
+        // Fallback to bot user
+      }
+
+      const avatarUrl =
+        sampleUser?.displayAvatarURL?.({ extension: "png", size: 512 }) ||
+        guild?.iconURL?.({ extension: "png", size: 512 });
+
+      const goodbyePayload = buildGoodbyePayload({
+        mention: sampleUser ? `<@${sampleUser.id}>` : "@SimulatedTraveler",
+        username: sampleUser?.globalName || sampleUser?.username || "SimulatedTraveler",
+        tag: sampleUser?.tag || sampleUser?.username || "SimulatedTraveler",
+        avatarUrl,
+        guildName: guild?.name || "Amphoreus Universe",
+        guildIconUrl: guild?.iconURL?.({ extension: "png", size: 256 }),
+        memberCount: guild?.memberCount || 1,
+        joinedDuration: "42 hari 6 jam",
+        goodbyeTitle: payload.title,
+        goodbyeMessage: payload.message,
+        goodbyeCardStyle: payload.style || "eclipse_crimson",
+        goodbyeBannerUrl: payload.bannerUrl || "",
+        goodbyeFooter: payload.footer || "",
+        isTest: true
+      });
+
+      await channel.send(goodbyePayload);
     }
   } else if (type === "SYNC_GAME_FEEDS") {
     for (const guild of client.guilds.cache.values()) {

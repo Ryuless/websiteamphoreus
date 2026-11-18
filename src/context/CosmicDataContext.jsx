@@ -131,6 +131,7 @@ export function CosmicDataProvider({ children }) {
   const [newsList, setNewsList] = useState(() => loadLocal('news', []));
   const [botSettings, setBotSettings] = useState(() => loadLocal('bot_settings', {
     welcomeEnabled: true,
+    goodbyeEnabled: true,
     announcementChannels: [],
     promotionsLog: []
   }));
@@ -537,10 +538,26 @@ export function CosmicDataProvider({ children }) {
     }
   };
 
-  const dispatchDiscordAction = async (actionType, payload) => {
+  const sanitizeFirestorePayload = (obj) => {
+    if (obj === null || obj === undefined) return null;
+    if (Array.isArray(obj)) return obj.map(sanitizeFirestorePayload);
+    if (typeof obj === 'object') {
+      const cleaned = {};
+      for (const [k, v] of Object.entries(obj)) {
+        if (v !== undefined) {
+          cleaned[k] = sanitizeFirestorePayload(v);
+        }
+      }
+      return cleaned;
+    }
+    return obj;
+  };
+
+  const dispatchDiscordAction = async (actionType, payload = {}) => {
+    const cleanPayload = sanitizeFirestorePayload(payload) || {};
     const actionRecord = {
       type: actionType,
-      payload,
+      payload: cleanPayload,
       status: 'QUEUED',
       timestamp: new Date().toISOString()
     };
@@ -550,8 +567,9 @@ export function CosmicDataProvider({ children }) {
         createdAt: serverTimestamp()
       });
       return { success: true, message: "Aksi berhasil dikirimkan ke antrian Discord Bot!" };
-    } catch {
-      return { success: true, message: "Aksi tersimpan secara lokal (Bot akan mengeksekusi saat online)." };
+    } catch (err) {
+      console.error('[dispatchDiscordAction Error]:', err);
+      return { success: false, message: `Gagal mengirim aksi ke antrian Discord Bot: ${err.message}` };
     }
   };
 

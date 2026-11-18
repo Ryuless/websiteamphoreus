@@ -1405,7 +1405,7 @@ export default function AdminDashboard() {
               <span className="cosmic-subtitle">✦ DISCORD SENTINEL BOT MASTER EDITOR</span>
               <h2 className="cosmic-section-title">KONSOL KENDALI & EDITOR BOT DISCORD</h2>
               <p style={{ color: 'var(--cosmic-text-dim)', fontSize: '0.92rem', marginTop: '0.35rem' }}>
-                Kelola konfigurasi bot, saluran welcome, kartu ucapan selamat datang, pesan terjadwal, relay antar saluran, siaran pengumuman dua arah, dan pengumuman kenaikan pangkat langsung dari dashboard.
+                Kelola konfigurasi bot, saluran welcome & goodbye, kartu sambutan & perpisahan, pesan terjadwal, relay antar saluran, siaran pengumuman dua arah, dan pengumuman kenaikan pangkat langsung dari dashboard.
               </p>
             </div>
 
@@ -1529,12 +1529,16 @@ export default function AdminDashboard() {
                     <button
                       type="button"
                       onClick={async () => {
-                        await dispatchDiscordAction('TEST_WELCOME', {
-                          channelId: botSettings.welcomeChannelId,
-                          message: botSettings.welcomeMessage,
-                          style: botSettings.welcomeCardStyle
+                        const res = await dispatchDiscordAction('TEST_WELCOME', {
+                          channelId: botSettings.welcomeChannelId || '',
+                          message: botSettings.welcomeMessage || '',
+                          style: botSettings.welcomeCardStyle || 'celestial_astral'
                         });
-                        showNotification('✦ Simulasi kartu sambutan (dengan foto profil & variabel) dikirim ke Discord!');
+                        showNotification(
+                          res?.success
+                            ? '✦ Simulasi kartu sambutan (dengan foto profil & variabel) dikirim ke Discord!'
+                            : res?.message || 'Gagal mengirim simulasi Welcome Card.'
+                        );
                       }}
                       className="astral-btn astral-btn-gold astral-btn-pill"
                       style={{ marginTop: '1rem', width: '100%' }}
@@ -1560,14 +1564,14 @@ export default function AdminDashboard() {
                     const sampleCount = (discordMetrics.totalMembers || 100) + 1;
                     const sampleAvatar = staffList[0]?.avatarUrl || 'https://cdn.discordapp.com/embed/avatars/0.png';
                     const previewText = (botSettings.welcomeMessage || 'Selamat datang di {server}, {user}! Kamu warga ke-{memberCount}.')
-                      .replace(/\{user\}/gi, '@AstralTraveler')
-                      .replace(/\{mention\}/gi, '@AstralTraveler')
-                      .replace(/\{username\}/gi, 'AstralTraveler')
-                      .replace(/\{tag\}/gi, 'AstralTraveler#0001')
-                      .replace(/\{server\}/gi, sampleServer)
-                      .replace(/\{serverName\}/gi, sampleServer)
-                      .replace(/\{memberCount\}/gi, String(sampleCount))
-                      .replace(/\{count\}/gi, String(sampleCount));
+                      .replace(/\{\{?user\}?\}/gi, '@AstralTraveler')
+                      .replace(/\{\{?mention\}?\}/gi, '@AstralTraveler')
+                      .replace(/\{\{?username\}?\}/gi, 'AstralTraveler')
+                      .replace(/\{\{?tag\}?\}/gi, 'AstralTraveler#0001')
+                      .replace(/\{\{?server\}?\}/gi, sampleServer)
+                      .replace(/\{\{?serverName\}?\}/gi, sampleServer)
+                      .replace(/\{\{?memberCount\}?\}/gi, String(sampleCount))
+                      .replace(/\{\{?count\}?\}/gi, String(sampleCount));
 
                     return (
                       <div
@@ -1645,6 +1649,297 @@ export default function AdminDashboard() {
                               border: '1px solid rgba(255,255,255,0.1)'
                             }}
                           />
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </div>
+            </div>
+
+            {/* Sub-Section 2B: Goodbye System & Card Editor */}
+            <div className="astral-frame">
+              <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', marginBottom: '1.25rem' }}>
+                Editor Perpisahan & Kartu Goodbye Member Keluar
+              </h3>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem' }}>
+                <div>
+                  <div style={{ marginBottom: '1.25rem' }}>
+                    <label className="cosmic-label">Status Auto-Farewell & Goodbye Card</label>
+                    <button
+                      type="button"
+                      onClick={() => updateBotConfig({ goodbyeEnabled: botSettings.goodbyeEnabled === false ? true : false })}
+                      className={`astral-btn astral-btn-pill ${botSettings.goodbyeEnabled !== false ? 'astral-btn-gold' : 'astral-btn-ghost'}`}
+                      style={{ padding: '0.55rem 1.25rem' }}
+                    >
+                      {botSettings.goodbyeEnabled !== false ? 'SISTEM GOODBYE AKTIF ✓' : 'SISTEM GOODBYE NONAKTIF'}
+                    </button>
+                  </div>
+
+                  <div style={{ marginBottom: '1.25rem' }}>
+                    <label className="cosmic-label">Pilih Saluran Goodbye Target</label>
+                    {discordMetrics.channels?.length > 0 && (
+                      <select
+                        className="cosmic-select font-mono"
+                        value={botSettings.goodbyeChannelId || ''}
+                        onChange={(e) => updateBotConfig({ goodbyeChannelId: e.target.value })}
+                        style={{ marginBottom: '0.55rem' }}
+                      >
+                        <option value="">-- Otomatis Deteksi Channel Goodbye --</option>
+                        {discordMetrics.channels
+                          .filter((ch) => ch.type !== 'voice')
+                          .map((ch) => (
+                            <option key={ch.id} value={ch.id}>
+                              #{ch.name} ({ch.id})
+                            </option>
+                          ))}
+                      </select>
+                    )}
+                    <input
+                      type="text"
+                      className="cosmic-input font-mono"
+                      value={botSettings.goodbyeChannelId || ''}
+                      onChange={(e) => updateBotConfig({ goodbyeChannelId: e.target.value })}
+                      placeholder="Atau masukkan Channel ID manual (kosong = auto-deteksi #goodbye)..."
+                    />
+                  </div>
+
+                  <div style={{ marginBottom: '1.25rem' }}>
+                    <label className="cosmic-label">Gaya Visual Goodbye Card</label>
+                    <select
+                      className="cosmic-select font-mono"
+                      value={botSettings.goodbyeCardStyle || 'eclipse_crimson'}
+                      onChange={(e) => updateBotConfig({ goodbyeCardStyle: e.target.value })}
+                    >
+                      <option value="eclipse_crimson">Eclipse Crimson (Deep Void & Rose Ember)</option>
+                      <option value="stardust_violet">Stardust Violet (Mystic Purple Nebula)</option>
+                      <option value="midnight_horizon">Midnight Horizon (Cyan Starlight)</option>
+                      <option value="celestial_astral">Celestial Astral (Deep Midnight & Gold Sigils)</option>
+                    </select>
+                  </div>
+
+                  <div style={{ marginBottom: '1.25rem' }}>
+                    <label className="cosmic-label">Judul Goodbye Card (Opsional)</label>
+                    <input
+                      type="text"
+                      className="cosmic-input"
+                      value={botSettings.goodbyeTitle || ''}
+                      onChange={(e) => updateBotConfig({ goodbyeTitle: e.target.value })}
+                      placeholder="✦ Sampai Jumpa Lagi, {username} ✦"
+                    />
+                  </div>
+
+                  <div style={{ marginBottom: '1.25rem' }}>
+                    <label className="cosmic-label">Templat Pesan Perpisahan (Klik chip untuk menyisipkan variabel)</label>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.65rem' }}>
+                      {['{username}', '{user}', '{tag}', '{server}', '{memberCount}', '{joinedDuration}'].map((token) => (
+                        <button
+                          key={token}
+                          type="button"
+                          onClick={() =>
+                            updateBotConfig({
+                              goodbyeMessage: `${botSettings.goodbyeMessage || ''}${botSettings.goodbyeMessage ? ' ' : ''}${token}`
+                            })
+                          }
+                          className="celestial-pill"
+                          style={{ cursor: 'pointer', fontSize: '0.68rem', padding: '0.24rem 0.65rem' }}
+                        >
+                          + {token}
+                        </button>
+                      ))}
+                    </div>
+                    <textarea
+                      className="cosmic-textarea"
+                      rows={4}
+                      value={botSettings.goodbyeMessage || ''}
+                      onChange={(e) => updateBotConfig({ goodbyeMessage: e.target.value })}
+                      placeholder="Selamat jalan, {username}! Terima kasih telah menemani perjalanan kosmik di {server} selama {joinedDuration}. Kini tersisa {memberCount} pengembara."
+                    />
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem', marginBottom: '1rem' }}>
+                    <div>
+                      <label className="cosmic-label">URL Banner Kustom (Opsional)</label>
+                      <input
+                        type="url"
+                        className="cosmic-input font-mono"
+                        value={botSettings.goodbyeBannerUrl || ''}
+                        onChange={(e) => updateBotConfig({ goodbyeBannerUrl: e.target.value })}
+                        placeholder="https://... (kosong = preset)"
+                      />
+                    </div>
+                    <div>
+                      <label className="cosmic-label">Teks Footer Kustom (Opsional)</label>
+                      <input
+                        type="text"
+                        className="cosmic-input"
+                        value={botSettings.goodbyeFooter || ''}
+                        onChange={(e) => updateBotConfig({ goodbyeFooter: e.target.value })}
+                        placeholder="GERBANG PERPISAHAN • {server}"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await dispatchDiscordAction('TEST_GOODBYE', {
+                        channelId: botSettings.goodbyeChannelId || '',
+                        title: botSettings.goodbyeTitle || '',
+                        message: botSettings.goodbyeMessage || '',
+                        style: botSettings.goodbyeCardStyle || 'eclipse_crimson',
+                        bannerUrl: botSettings.goodbyeBannerUrl || '',
+                        footer: botSettings.goodbyeFooter || ''
+                      });
+                      showNotification(
+                        res?.success
+                          ? '✦ Simulasi kartu perpisahan (Goodbye Card) dikirim ke Discord!'
+                          : res?.message || 'Gagal mengirim simulasi Goodbye Card.'
+                      );
+                    }}
+                    className="astral-btn astral-btn-gold astral-btn-pill"
+                    style={{ width: '100%' }}
+                  >
+                    <span>UJI KIRIM KARTU GOODBYE KE DISCORD</span>
+                  </button>
+                </div>
+
+                {/* Live Interactive Goodbye Card Preview (with Leaving User's Profile Photo inside the Card) */}
+                <div>
+                  <label className="cosmic-label">Pratinjau Langsung Goodbye Card (Dengan Foto Profil User)</label>
+                  {(() => {
+                    const styleKey = botSettings.goodbyeCardStyle || 'eclipse_crimson';
+                    const styleMap = {
+                      eclipse_crimson: {
+                        accent: '#fb7185',
+                        banner: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=900&q=80',
+                        label: 'GERBANG PERPISAHAN // ECLIPSE CRIMSON'
+                      },
+                      stardust_violet: {
+                        accent: '#c084fc',
+                        banner: 'https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?auto=format&fit=crop&w=900&q=80',
+                        label: 'GERBANG PERPISAHAN // STARDUST VIOLET'
+                      },
+                      midnight_horizon: {
+                        accent: '#38bdf8',
+                        banner: 'https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?auto=format&fit=crop&w=900&q=80',
+                        label: 'GERBANG PERPISAHAN // MIDNIGHT HORIZON'
+                      },
+                      celestial_astral: {
+                        accent: '#e5be59',
+                        banner: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=900&q=80',
+                        label: 'GERBANG PERPISAHAN // CELESTIAL ASTRAL'
+                      }
+                    };
+                    const preset = styleMap[styleKey] || styleMap.eclipse_crimson;
+                    const accentHex = preset.accent;
+                    const customBanner = (botSettings.goodbyeBannerUrl || '').trim();
+                    const bannerImg = /^https?:\/\//i.test(customBanner) ? customBanner : preset.banner;
+                    const sampleServer = discordMetrics.serverName || serverProfile.name || 'Amphoreus Universe';
+                    const sampleCount = Math.max(0, (discordMetrics.totalMembers || 100) - 1);
+                    const sampleAvatar = staffList[0]?.avatarUrl || 'https://cdn.discordapp.com/embed/avatars/0.png';
+
+                    const applyVars = (raw) =>
+                      raw
+                        .replace(/\{\{?user\}?\}/gi, '@AstralTraveler')
+                        .replace(/\{\{?mention\}?\}/gi, '@AstralTraveler')
+                        .replace(/\{\{?username\}?\}/gi, 'AstralTraveler')
+                        .replace(/\{\{?tag\}?\}/gi, 'AstralTraveler#0001')
+                        .replace(/\{\{?server\}?\}/gi, sampleServer)
+                        .replace(/\{\{?serverName\}?\}/gi, sampleServer)
+                        .replace(/\{\{?memberCount\}?\}/gi, String(sampleCount))
+                        .replace(/\{\{?count\}?\}/gi, String(sampleCount))
+                        .replace(/\{\{?joinedDuration\}?\}/gi, '42 hari 6 jam');
+
+                    const previewTitle = applyVars(
+                      (botSettings.goodbyeTitle || '').trim() || '✦ Sampai Jumpa Lagi, {username} ✦'
+                    );
+                    const previewText = applyVars(
+                      (botSettings.goodbyeMessage || '').trim() ||
+                        'Selamat jalan, {username}! Terima kasih telah menemani perjalanan kosmik di {server} selama {joinedDuration}. Semoga bintang selalu menerangi langkahmu.'
+                    );
+                    const previewFooter = applyVars(
+                      (botSettings.goodbyeFooter || '').trim() || `${preset.label} • ${sampleServer}`
+                    );
+
+                    return (
+                      <div
+                        style={{
+                          background: 'linear-gradient(155deg, rgba(18, 16, 38, 0.94) 0%, rgba(6, 8, 22, 0.98) 100%)',
+                          border: `1px solid ${accentHex}66`,
+                          borderLeft: `4px solid ${accentHex}`,
+                          borderRadius: 'var(--radius-xl)',
+                          overflow: 'hidden',
+                          boxShadow: `0 12px 32px rgba(0, 0, 0, 0.65), 0 0 24px ${accentHex}22`
+                        }}
+                      >
+                        <div style={{ padding: '1.25rem' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', marginBottom: '0.9rem' }}>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.45rem' }}>
+                                <img
+                                  src={sampleAvatar}
+                                  alt="Leaving User Avatar"
+                                  style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover', border: `1px solid ${accentHex}` }}
+                                />
+                                <span className="font-mono" style={{ fontSize: '0.7rem', color: 'var(--cosmic-text-dim)' }}>
+                                  AstralTraveler meninggalkan {sampleServer}
+                                </span>
+                              </div>
+                              <div className="font-serif" style={{ fontSize: '1.05rem', color: '#fff', fontWeight: 800, marginBottom: '0.45rem' }}>
+                                {previewTitle}
+                              </div>
+                              <p style={{ fontSize: '0.84rem', color: 'var(--cosmic-silver)', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
+                                {previewText}
+                              </p>
+                            </div>
+
+                            <img
+                              src={sampleAvatar}
+                              alt="Foto Profil Member Keluar"
+                              style={{
+                                width: '74px',
+                                height: '74px',
+                                borderRadius: '50%',
+                                objectFit: 'cover',
+                                border: `2px solid ${accentHex}`,
+                                boxShadow: `0 0 18px ${accentHex}66`,
+                                flexShrink: 0
+                              }}
+                            />
+                          </div>
+
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.65rem', marginBottom: '1rem', paddingTop: '0.75rem', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                            <div>
+                              <div className="font-mono" style={{ fontSize: '0.64rem', color: 'var(--cosmic-text-muted)' }}>PENGEMBARA</div>
+                              <div className="font-mono" style={{ fontSize: '0.74rem', color: '#fca5a5', fontWeight: 600 }}>AstralTraveler</div>
+                            </div>
+                            <div>
+                              <div className="font-mono" style={{ fontSize: '0.64rem', color: 'var(--cosmic-text-muted)' }}>SISA WARGA</div>
+                              <div className="font-mono" style={{ fontSize: '0.74rem', color: accentHex, fontWeight: 700 }}>{sampleCount} member</div>
+                            </div>
+                            <div>
+                              <div className="font-mono" style={{ fontSize: '0.64rem', color: 'var(--cosmic-text-muted)' }}>LAMA BERGABUNG</div>
+                              <div className="font-mono" style={{ fontSize: '0.74rem', color: '#fff', fontWeight: 600 }}>42 hari 6 jam</div>
+                            </div>
+                          </div>
+
+                          <div
+                            style={{
+                              height: '120px',
+                              borderRadius: 'var(--radius-md)',
+                              backgroundImage: `url(${bannerImg})`,
+                              backgroundSize: 'cover',
+                              backgroundPosition: 'center',
+                              border: '1px solid rgba(255,255,255,0.1)',
+                              marginBottom: '0.65rem'
+                            }}
+                          />
+
+                          <div className="font-mono" style={{ fontSize: '0.65rem', color: 'var(--cosmic-text-muted)' }}>
+                            {previewFooter}
+                          </div>
                         </div>
                       </div>
                     );

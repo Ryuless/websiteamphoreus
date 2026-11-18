@@ -27,14 +27,14 @@ const STYLE_PRESETS = {
 export function formatWelcomeText(template, { mention, username, tag, serverName, memberCount }) {
   const base = template || "Selamat datang di {server}, {user}! Semoga cahaya bintang membimbing pengelanaanmu.";
   return base
-    .replace(/\{user\}/gi, mention)
-    .replace(/\{mention\}/gi, mention)
-    .replace(/\{username\}/gi, username)
-    .replace(/\{tag\}/gi, tag)
-    .replace(/\{server\}/gi, serverName)
-    .replace(/\{serverName\}/gi, serverName)
-    .replace(/\{memberCount\}/gi, String(memberCount))
-    .replace(/\{count\}/gi, String(memberCount));
+    .replace(/\{\{?user\}?\}/gi, mention)
+    .replace(/\{\{?mention\}?\}/gi, mention)
+    .replace(/\{\{?username\}?\}/gi, username)
+    .replace(/\{\{?tag\}?\}/gi, tag)
+    .replace(/\{\{?server\}?\}/gi, serverName)
+    .replace(/\{\{?serverName\}?\}/gi, serverName)
+    .replace(/\{\{?memberCount\}?\}/gi, String(memberCount))
+    .replace(/\{\{?count\}?\}/gi, String(memberCount));
 }
 
 /**
