@@ -3,11 +3,15 @@ import { Link } from 'react-router-dom';
 import { useCosmicData } from '../context/CosmicDataContext';
 import MythicCarousel from '../components/common/MythicCarousel';
 import LiveDiscordBeacon from '../components/common/LiveDiscordBeacon';
-import { ArrowRight, ExternalLink, Sparkles, Copy, Check } from 'lucide-react';
+import { ArrowRight, ExternalLink, Sparkles, Copy, Check, Server, Newspaper, Radio } from 'lucide-react';
 
 export default function Home() {
-  const { serverProfile, eventsList, staffList, gamesList, newsList, discordMetrics } = useCosmicData();
+  const { serverProfile, eventsList, staffList, gamesList, gameFeeds, newsList, discordMetrics } = useCosmicData();
   const [copiedIp, setCopiedIp] = useState(null);
+
+  const minecraftGame = gamesList.find((g) => g.id === 'minecraft');
+  const otherGames = gamesList.filter((g) => g.id !== 'minecraft');
+  const totalOfficialFeeds = (gameFeeds || []).filter((f) => f.gameId !== 'minecraft').length;
 
   const handleCopy = (id, text) => {
     navigator.clipboard.writeText(text);
@@ -404,91 +408,190 @@ export default function Home() {
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
-          gap: '1.75rem'
+          gap: '2rem'
         }}>
-          {gamesList.map((game) => (
-            <div key={game.id} className="astral-frame" style={{ display: 'flex', flexDirection: 'column' }}>
+          {/* Portal 1: Dedicated Minecraft Server */}
+          {minecraftGame && (
+            <div className="astral-frame astral-frame-gold game-realm-card" style={{ display: 'flex', flexDirection: 'column' }}>
               <div style={{
-                height: '190px',
-                backgroundImage: `url(${game.bannerUrl})`,
+                height: '220px',
+                backgroundImage: `url(${minecraftGame.bannerUrl})`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
                 borderRadius: 'var(--radius-lg)',
-                border: '1px solid var(--cosmic-border-dim)',
-                marginBottom: '1.35rem',
+                border: '1px solid var(--cosmic-border-gold)',
+                marginBottom: '1.4rem',
                 position: 'relative',
                 overflow: 'hidden'
               }}>
                 <div style={{
                   position: 'absolute',
-                  top: '0.75rem',
-                  right: '0.75rem',
-                  backgroundColor: 'rgba(3, 7, 18, 0.9)',
+                  inset: 0,
+                  background: 'linear-gradient(180deg, transparent 40%, rgba(2, 5, 14, 0.92) 100%)'
+                }} />
+                <div style={{
+                  position: 'absolute',
+                  top: '0.85rem',
+                  right: '0.85rem',
+                  backgroundColor: 'rgba(3, 7, 18, 0.92)',
                   border: '1px solid var(--cosmic-emerald)',
                   borderRadius: 'var(--radius-pill)',
                   color: 'var(--cosmic-emerald)',
                   fontSize: '0.7rem',
                   fontFamily: 'var(--cosmic-font-mono)',
-                  padding: '0.25rem 0.75rem',
+                  padding: '0.28rem 0.78rem',
                   boxShadow: '0 0 14px rgba(52, 211, 153, 0.35)'
                 }}>
-                  ● {game.status}
+                  ● {minecraftGame.status}
+                </div>
+                <div style={{
+                  position: 'absolute',
+                  bottom: '0.85rem',
+                  left: '0.85rem'
+                }}>
+                  <span className="celestial-pill celestial-pill-gold" style={{ fontSize: '0.66rem', backgroundColor: 'rgba(5, 10, 26, 0.9)' }}>
+                    <Server size={11} />
+                    <span>SERVER MINECRAFT KHUSUS</span>
+                  </span>
                 </div>
               </div>
 
-              <div className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-cyan-bright)', marginBottom: '0.45rem', letterSpacing: '0.06em' }}>
-                {game.genre}
+              <div className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-gold-bright)', marginBottom: '0.45rem', letterSpacing: '0.06em' }}>
+                {minecraftGame.genre} • {minecraftGame.version}
               </div>
 
-              <h3 className="font-serif" style={{ fontSize: '1.35rem', color: '#fff', marginBottom: '0.85rem' }}>
-                {game.name}
+              <h3 className="font-serif" style={{ fontSize: '1.5rem', color: '#fff', marginBottom: '0.85rem', fontWeight: 800 }}>
+                {minecraftGame.name}
               </h3>
 
-              <p style={{ fontSize: '0.88rem', color: 'var(--cosmic-text-dim)', lineHeight: '1.6', marginBottom: '1.4rem', flex: 1 }}>
-                {game.description}
+              <p style={{ fontSize: '0.9rem', color: 'var(--cosmic-silver)', opacity: 0.9, lineHeight: '1.65', marginBottom: '1.4rem', flex: 1 }}>
+                {minecraftGame.description}
               </p>
 
               {/* Server IP with Instant Copy */}
-              <div style={{
-                backgroundColor: 'rgba(6, 12, 28, 0.85)',
-                border: '1px solid var(--cosmic-border-mid)',
-                borderRadius: 'var(--radius-md)',
-                padding: '0.85rem 1.15rem',
-                marginBottom: '1.35rem',
-                fontFamily: 'var(--cosmic-font-mono)',
-                fontSize: '0.8rem',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '0.75rem'
-              }}>
-                <span style={{ color: 'var(--cosmic-silver)', overflow: 'hidden', textOverflow: 'ellipsis' }}>{game.serverIp}</span>
-                <button
-                  type="button"
-                  onClick={() => handleCopy(game.id, game.serverIp)}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: copiedIp === game.id ? 'var(--cosmic-emerald)' : 'var(--cosmic-gold)',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.35rem',
-                    fontSize: '0.72rem',
-                    fontWeight: 600,
-                    padding: '0.2rem 0.5rem'
-                  }}
-                >
-                  {copiedIp === game.id ? <Check size={13} /> : <Copy size={13} />}
-                  <span>{copiedIp === game.id ? 'TERSALIN' : 'SALIN'}</span>
-                </button>
-              </div>
+              {minecraftGame.serverIp && (
+                <div style={{
+                  backgroundColor: 'rgba(6, 12, 28, 0.85)',
+                  border: '1px solid var(--cosmic-border-gold)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '0.85rem 1.15rem',
+                  marginBottom: '1.35rem',
+                  fontFamily: 'var(--cosmic-font-mono)',
+                  fontSize: '0.82rem',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '0.75rem'
+                }}>
+                  <span style={{ color: '#fff', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis' }}>{minecraftGame.serverIp}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(minecraftGame.id, minecraftGame.serverIp)}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: copiedIp === minecraftGame.id ? 'var(--cosmic-emerald)' : 'var(--cosmic-gold)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      fontSize: '0.72rem',
+                      fontWeight: 600,
+                      padding: '0.2rem 0.5rem'
+                    }}
+                  >
+                    {copiedIp === minecraftGame.id ? <Check size={13} /> : <Copy size={13} />}
+                    <span>{copiedIp === minecraftGame.id ? 'TERSALIN' : 'SALIN IP'}</span>
+                  </button>
+                </div>
+              )}
 
-              <Link to="/games" className="astral-btn astral-btn-pill" style={{ width: '100%' }}>
-                <span>INFO SERVER & ATURAN</span>
+              <Link
+                to="/games/minecraft"
+                className="astral-btn astral-btn-gold astral-btn-pill"
+                style={{ width: '100%' }}
+              >
+                <span>INFO SERVER MINECRAFT</span>
+                <ArrowRight size={15} />
               </Link>
             </div>
-          ))}
+          )}
+
+          {/* Portal 2: Official Game News Hub (All Non-Minecraft Games) */}
+          <div className="astral-frame game-realm-card" style={{ display: 'flex', flexDirection: 'column', borderColor: 'var(--cosmic-border-mid)' }}>
+            <div style={{
+              height: '220px',
+              backgroundImage: 'url(https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1200&q=80)',
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              borderRadius: 'var(--radius-lg)',
+              border: '1px solid var(--cosmic-border-mid)',
+              marginBottom: '1.4rem',
+              position: 'relative',
+              overflow: 'hidden'
+            }}>
+              <div style={{
+                position: 'absolute',
+                inset: 0,
+                background: 'linear-gradient(180deg, rgba(4, 10, 28, 0.25) 0%, rgba(2, 5, 14, 0.94) 100%)'
+              }} />
+              <div style={{
+                position: 'absolute',
+                top: '0.85rem',
+                right: '0.85rem',
+                backgroundColor: 'rgba(3, 7, 18, 0.92)',
+                border: '1px solid var(--cosmic-cyan)',
+                borderRadius: 'var(--radius-pill)',
+                color: 'var(--cosmic-cyan-bright)',
+                fontSize: '0.7rem',
+                fontFamily: 'var(--cosmic-font-mono)',
+                padding: '0.28rem 0.78rem'
+              }}>
+                ✦ {otherGames.length} DIVISI GAME
+              </div>
+              <div style={{
+                position: 'absolute',
+                bottom: '0.85rem',
+                left: '0.85rem'
+              }}>
+                <span className="celestial-pill celestial-pill-emerald" style={{ fontSize: '0.66rem', backgroundColor: 'rgba(5, 10, 26, 0.9)' }}>
+                  <Radio size={11} />
+                  <span>{totalOfficialFeeds} UPDATE DISCORD OFFICIAL</span>
+                </span>
+              </div>
+            </div>
+
+            <div className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-cyan-bright)', marginBottom: '0.45rem', letterSpacing: '0.06em' }}>
+              PORTAL TERPADU • SELURUH GAME NON-MINECRAFT
+            </div>
+
+            <h3 className="font-serif" style={{ fontSize: '1.5rem', color: '#fff', marginBottom: '0.85rem', fontWeight: 800 }}>
+              Official Game News Hub
+            </h3>
+
+            <p style={{ fontSize: '0.9rem', color: 'var(--cosmic-silver)', opacity: 0.9, lineHeight: '1.65', marginBottom: '1.15rem' }}>
+              Akses seluruh menu divisi game Amphoreus Universe dalam satu halaman khusus, lalu pilih game untuk melihat berita & pengumuman resmi dari Discord official masing-masing.
+            </p>
+
+            {/* Preview Game Chips */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '1.4rem', flex: 1, alignContent: 'flex-start' }}>
+              {otherGames.map((g) => (
+                <span key={g.id} className="celestial-pill" style={{ fontSize: '0.66rem', padding: '0.26rem 0.65rem' }}>
+                  ✦ {g.name}
+                </span>
+              ))}
+            </div>
+
+            <Link
+              to="/games/official-news"
+              className="astral-btn astral-btn-pill"
+              style={{ width: '100%' }}
+            >
+              <Newspaper size={15} />
+              <span>MASUK KE OFFICIAL NEWS</span>
+              <ArrowRight size={15} />
+            </Link>
+          </div>
         </div>
       </section>
     </div>

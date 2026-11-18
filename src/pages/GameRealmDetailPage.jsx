@@ -45,9 +45,9 @@ export default function GameRealmDetailPage() {
           <p style={{ color: 'var(--cosmic-text-dim)', marginBottom: '2rem', lineHeight: 1.65 }}>
             Realm game yang kamu cari belum terdaftar atau telah dipindahkan oleh Dewan Staff.
           </p>
-          <Link to="/games" className="astral-btn astral-btn-gold astral-btn-pill">
+          <Link to="/games/official-news" className="astral-btn astral-btn-gold astral-btn-pill">
             <ArrowLeft size={15} />
-            <span>KEMBALI KE GAME REALMS</span>
+            <span>KEMBALI KE OFFICIAL GAME NEWS</span>
           </Link>
         </div>
       </div>
@@ -103,12 +103,12 @@ export default function GameRealmDetailPage() {
       {/* Back Button */}
       <div style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
         <Link
-          to="/games"
+          to="/games/official-news"
           className="astral-btn astral-btn-ghost astral-btn-pill"
           style={{ padding: '0.5rem 1.15rem', fontSize: '0.78rem' }}
         >
           <ArrowLeft size={15} />
-          <span>KEMBALI KE GAME REALMS</span>
+          <span>KEMBALI KE OFFICIAL GAME NEWS</span>
         </Link>
 
         {(game.discordChannelName || game.discordChannel) && (

@@ -254,7 +254,7 @@ export const DEFAULT_GAMES = [
   },
   {
     id: "genshin",
-    name: "Genshin Impact Division",
+    name: "Genshin Impact",
     genre: "Open World Adventure",
     version: "Live Patch",
     serverIp: "Asia Server (Amphoreus Fleet)",
@@ -264,6 +264,72 @@ export const DEFAULT_GAMES = [
     bannerUrl: "https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=1200&q=80",
     description: "Komunitas petualang Teyvat di bawah bimbingan dewa-dewi Amphoreus. Bantuan farming bos mingguan, eksplorasi 100%, dan turnamen TCG Genius Invokation.",
     features: ["Spiral Abyss Help Desk", "Full Map Co-op Route", "Genius Invokation League", "Artifact Optimizer Clinic"]
+  },
+  {
+    id: "valorant",
+    name: "Valorant",
+    genre: "Tactical Hero Shooter",
+    version: "Competitive Season",
+    serverIp: "Asia Pacific (Singapore / Jakarta)",
+    status: "ACTIVE SQUADRON",
+    bannerUrl: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1200&q=80",
+    description: "Divisi taktis skena kompetitif Amphoreus. Scrim mingguan, turnamen internal, info patch agent, dan party ranked.",
+    features: ["Custom Scrims", "Aim Coaching", "5-Stack Ranked", "Official Patch Notes"]
+  },
+  {
+    id: "wuthering-waves",
+    name: "Wuthering Waves",
+    genre: "Open-World Action RPG",
+    version: "Latest Patch",
+    serverIp: "SEA / Asia Server",
+    status: "ACTIVE ROVER FLEET",
+    bannerUrl: "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1200&q=80",
+    description: "Divisi Rover Solaris-3 Amphoreus Universe. Berita resmi Kuro Games, panduan Echo build, Tower of Adversity, dan mabar Co-op.",
+    features: ["Echo Optimizer", "Tower of Adversity", "Co-op Boss Farm", "Official News Feed"]
+  },
+  {
+    id: "mobile-legends",
+    name: "Mobile Legends: Bang Bang",
+    genre: "5v5 Competitive MOBA",
+    version: "Latest Season",
+    serverIp: "Indonesia / SEA Server",
+    status: "ACTIVE SQUAD",
+    bannerUrl: "https://images.unsplash.com/photo-1542751110-97427bbecf20?auto=format&fit=crop&w=1200&q=80",
+    description: "Skuad Land of Dawn Amphoreus Universe. Push rank bareng, turnamen mabar komunitas, info patch hero, dan event skin resmi.",
+    features: ["5-Man Push Rank", "Custom Tournament", "Meta Draft Guide", "Official Patch News"]
+  },
+  {
+    id: "honor-of-kings",
+    name: "Honor of Kings",
+    genre: "5v5 Strategic MOBA",
+    version: "Global Live Season",
+    serverIp: "Global / Indonesia Server",
+    status: "ACTIVE DIVISION",
+    bannerUrl: "https://images.unsplash.com/photo-1534423861386-85a16f5d13fd?auto=format&fit=crop&w=1200&q=80",
+    description: "Divisi Honor of Kings Amphoreus Universe. Party ranked Grandmaster, pembahasan build & arcana, serta pengumuman resmi event & hero baru.",
+    features: ["Ranked Party", "Arcana & Build Tips", "Community Scrim", "Official Updates"]
+  },
+  {
+    id: "arknights-endfield",
+    name: "Arknights: Endfield",
+    genre: "3D Real-Time Tactical RPG",
+    version: "Official Updates",
+    serverIp: "Global / Asia Server",
+    status: "ACTIVE ENDMINISTRATORS",
+    bannerUrl: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80",
+    description: "Komando Endministrator Talos-II Amphoreus Universe. Pembaruan resmi Hypergryph/Gryphline, strategi base AIC factory, dan teori lore.",
+    features: ["Official Dev Notes", "Factory & AIC Guide", "Operator Builds", "Lore Discussion"]
+  },
+  {
+    id: "zenless-zone-zero",
+    name: "Zenless Zone Zero",
+    genre: "Urban Fantasy Action RPG",
+    version: "Latest Patch",
+    serverIp: "Asia Server",
+    status: "ACTIVE PROXIES",
+    bannerUrl: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1200&q=80",
+    description: "Jaringan Proxy New Eridu Amphoreus Universe. Info resmi Hollow Zero, Shiyu Defense, panduan Drive Disc Agent, dan kode redeem terbaru.",
+    features: ["Shiyu Defense Guides", "Agent & W-Engine Build", "Hollow Zero", "Official News Feed"]
   }
 ];
 

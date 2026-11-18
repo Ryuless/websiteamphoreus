@@ -10,6 +10,7 @@ import EventsPage from './pages/EventsPage';
 import AgendaPage from './pages/AgendaPage';
 import GalleryPage from './pages/GalleryPage';
 import GameSite from './pages/GameSite';
+import OfficialGameNewsPage from './pages/OfficialGameNewsPage';
 import GameRealmDetailPage from './pages/GameRealmDetailPage';
 import MinecraftRealmPage from './pages/MinecraftRealmPage';
 import NewsPage from './pages/NewsPage';
@@ -64,6 +65,8 @@ export default function App() {
           <Route path="/gallery" element={<GalleryPage />} />
           <Route path="/games" element={<GameSite />} />
           <Route path="/games/minecraft" element={<MinecraftRealmPage />} />
+          <Route path="/games/official-news" element={<OfficialGameNewsPage />} />
+          <Route path="/games/official-news/:gameId" element={<GameRealmDetailPage />} />
           <Route path="/games/:gameId" element={<GameRealmDetailPage />} />
           <Route path="/news" element={<NewsPage />} />
 

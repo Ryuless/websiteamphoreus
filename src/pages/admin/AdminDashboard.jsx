@@ -984,7 +984,7 @@ export default function AdminDashboard() {
                             </strong>
                           </div>
                           <div style={{ color: 'var(--cosmic-text-muted)', marginTop: '0.2rem' }}>
-                            Rute Halaman: /games/{game.id}
+                            Rute: /games/official-news/{game.id}
                           </div>
                         </div>
                       )}
@@ -992,7 +992,7 @@ export default function AdminDashboard() {
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--cosmic-border-dim)', paddingTop: '0.85rem', gap: '0.5rem' }}>
                       <Link
-                        to={isMinecraft ? '/games/minecraft' : `/games/${game.id}`}
+                        to={isMinecraft ? '/games/minecraft' : `/games/official-news/${encodeURIComponent(game.id)}`}
                         className="font-mono"
                         style={{ fontSize: '0.72rem', color: 'var(--cosmic-cyan-bright)', textDecoration: 'none' }}
                       >
