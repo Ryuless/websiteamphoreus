@@ -10,8 +10,8 @@ export default function Home() {
   const [copiedIp, setCopiedIp] = useState(null);
 
   const minecraftGame = gamesList.find((g) => g.id === 'minecraft');
-  const otherGames = gamesList.filter((g) => g.id !== 'minecraft');
-  const totalOfficialFeeds = (gameFeeds || []).filter((f) => f.gameId !== 'minecraft').length;
+  const officialNewsGames = gamesList;
+  const totalOfficialFeeds = (gameFeeds || []).length;
 
   const handleCopy = (id, text) => {
     navigator.clipboard.writeText(text);
@@ -547,7 +547,7 @@ export default function Home() {
                 fontFamily: 'var(--cosmic-font-mono)',
                 padding: '0.28rem 0.78rem'
               }}>
-                ✦ {otherGames.length} DIVISI GAME
+                ✦ {officialNewsGames.length} DIVISI GAME
               </div>
               <div style={{
                 position: 'absolute',
@@ -562,7 +562,7 @@ export default function Home() {
             </div>
 
             <div className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-cyan-bright)', marginBottom: '0.45rem', letterSpacing: '0.06em' }}>
-              PORTAL TERPADU • SELURUH GAME NON-MINECRAFT
+              PORTAL TERPADU • SELURUH DIVISI GAME
             </div>
 
             <h3 className="font-serif" style={{ fontSize: '1.5rem', color: '#fff', marginBottom: '0.85rem', fontWeight: 800 }}>
@@ -570,12 +570,12 @@ export default function Home() {
             </h3>
 
             <p style={{ fontSize: '0.9rem', color: 'var(--cosmic-silver)', opacity: 0.9, lineHeight: '1.65', marginBottom: '1.15rem' }}>
-              Akses seluruh menu divisi game Amphoreus Universe dalam satu halaman khusus, lalu pilih game untuk melihat berita & pengumuman resmi dari Discord official masing-masing.
+              Akses seluruh menu divisi game Amphoreus Universe (termasuk berita official Minecraft) dalam satu halaman khusus, lalu pilih game untuk melihat berita & pengumuman resmi Discord masing-masing.
             </p>
 
             {/* Preview Game Chips */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '1.4rem', flex: 1, alignContent: 'flex-start' }}>
-              {otherGames.map((g) => (
+              {officialNewsGames.map((g) => (
                 <span key={g.id} className="celestial-pill" style={{ fontSize: '0.66rem', padding: '0.26rem 0.65rem' }}>
                   ✦ {g.name}
                 </span>

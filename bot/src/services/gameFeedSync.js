@@ -47,8 +47,8 @@ function parseDiscordGameMessage(message, game, channelName) {
 
   // Extract Image
   const attachmentImage =
-    message.attachments?.find((a) => a.contentType?.startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(a.name || a.url || ""))?.url ||
-    snapshotMsg?.attachments?.find((a) => a.contentType?.startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(a.name || a.url || ""))?.url ||
+    message.attachments?.find((a) => a.contentType?.startsWith("image/") || /\.(png|jpe?g|webp|gif)(\?|$)/i.test(a.name || a.url || ""))?.url ||
+    snapshotMsg?.attachments?.find((a) => a.contentType?.startsWith("image/") || /\.(png|jpe?g|webp|gif)(\?|$)/i.test(a.name || a.url || ""))?.url ||
     "";
 
   const embedImage =
@@ -112,7 +112,6 @@ export function startGameFeedChannelWatcher() {
       gameChannelMap.clear();
       snap.docs.forEach((d) => {
         const game = { id: d.id, ...d.data() };
-        if (game.id === "minecraft") return; // Minecraft has its own dedicated server info page
         if (game.discordChannelId) {
           gameChannelMap.set(String(game.discordChannelId), game);
         }
@@ -159,9 +158,7 @@ export async function syncAllGameFeeds(guild) {
 
   try {
     const gamesSnap = await getDocs(collection(db, "games"));
-    const games = gamesSnap.docs
-      .map((d) => ({ id: d.id, ...d.data() }))
-      .filter((g) => g.id !== "minecraft");
+    const games = gamesSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
     // Refresh local cache too
     gameChannelMap.clear();

@@ -8,12 +8,12 @@ export default function OfficialGameNewsPage() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
 
-  const otherGames = useMemo(
-    () => (gamesList || []).filter((g) => g.id !== 'minecraft'),
+  const newsGames = useMemo(
+    () => (gamesList || []),
     [gamesList]
   );
 
-  const filteredGames = otherGames.filter((game) => {
+  const filteredGames = newsGames.filter((game) => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
     return (
@@ -38,7 +38,7 @@ export default function OfficialGameNewsPage() {
 
         <span className="celestial-pill celestial-pill-emerald">
           <Gamepad2 size={13} />
-          <span>{otherGames.length} MENU GAME TERSEDIA</span>
+          <span>{newsGames.length} MENU GAME TERSEDIA</span>
         </span>
       </div>
 

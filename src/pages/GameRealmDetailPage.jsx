@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useCosmicData } from '../context/CosmicDataContext';
-import MinecraftRealmPage from './MinecraftRealmPage';
 import CosmicModal from '../components/common/CosmicModal';
 import {
   ArrowLeft,
@@ -13,7 +12,8 @@ import {
   Copy,
   Check,
   Search,
-  ArrowRight
+  ArrowRight,
+  Server
 } from 'lucide-react';
 
 export default function GameRealmDetailPage() {
@@ -24,11 +24,6 @@ export default function GameRealmDetailPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [copied, setCopied] = useState(false);
   const [nowTimestamp] = useState(() => new Date().getTime());
-
-  // Special dedicated page for Minecraft Amphoreus Universe
-  if (gameId === 'minecraft') {
-    return <MinecraftRealmPage />;
-  }
 
   const game = gamesList.find((g) => g.id === gameId);
 
@@ -111,12 +106,24 @@ export default function GameRealmDetailPage() {
           <span>KEMBALI KE OFFICIAL GAME NEWS</span>
         </Link>
 
-        {(game.discordChannelName || game.discordChannel) && (
-          <span className="celestial-pill celestial-pill-emerald">
-            <Hash size={13} />
-            <span>CHANNEL FEED: {game.discordChannelName || game.discordChannel}</span>
-          </span>
-        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+          {game.id === 'minecraft' && (
+            <Link
+              to="/games/minecraft"
+              className="astral-btn astral-btn-gold astral-btn-pill"
+              style={{ padding: '0.45rem 1rem', fontSize: '0.74rem' }}
+            >
+              <Server size={13} />
+              <span>INFO SERVER MINECRAFT</span>
+            </Link>
+          )}
+          {(game.discordChannelName || game.discordChannel) && (
+            <span className="celestial-pill celestial-pill-emerald">
+              <Hash size={13} />
+              <span>CHANNEL FEED: {game.discordChannelName || game.discordChannel}</span>
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Hero Banner */}

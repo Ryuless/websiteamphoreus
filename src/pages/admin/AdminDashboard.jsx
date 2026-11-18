@@ -960,6 +960,14 @@ export default function AdminDashboard() {
                           <div>Java IP: <strong style={{ color: 'var(--cosmic-gold-bright)' }}>{game.serverIp}</strong> (Port: {game.port || '25565'})</div>
                           <div>Bedrock: <strong style={{ color: 'var(--cosmic-cyan-bright)' }}>{game.bedrockIp || game.serverIp}</strong> (Port: {game.bedrockPort || '19132'})</div>
                           <div>Versi: <strong style={{ color: '#fff' }}>{game.version}</strong></div>
+                          <div>
+                            Channel Info Official:{' '}
+                            <strong style={{ color: game.discordChannelId ? 'var(--cosmic-emerald)' : 'var(--cosmic-crimson)' }}>
+                              {game.discordChannelId
+                                ? `#${game.discordChannelName || game.discordChannel || game.discordChannelId}`
+                                : 'Belum dihubungkan'}
+                            </strong>
+                          </div>
                         </div>
                       ) : (
                         <div
@@ -2439,6 +2447,9 @@ export default function AdminDashboard() {
                 bannerUrl: editingGame.bannerUrl || '',
                 description: editingGame.description || '',
                 features,
+                discordChannelId: editingGame.discordChannelId || '',
+                discordChannelName: selectedChannelObj?.name || editingGame.discordChannelName || '',
+                discordChannel: selectedChannelObj?.name || editingGame.discordChannelName || editingGame.discordChannel || '',
                 ...(slug === 'minecraft'
                   ? {
                       port: editingGame.port || '25565',
@@ -2449,15 +2460,11 @@ export default function AdminDashboard() {
                       motd: editingGame.motd || '',
                       rules
                     }
-                  : {
-                      discordChannelId: editingGame.discordChannelId || '',
-                      discordChannelName: selectedChannelObj?.name || editingGame.discordChannelName || '',
-                      discordChannel: selectedChannelObj?.name || editingGame.discordChannelName || editingGame.discordChannel || ''
-                    })
+                  : {})
               };
 
               await saveGame(payload);
-              if (slug !== 'minecraft' && payload.discordChannelId) {
+              if (payload.discordChannelId) {
                 await dispatchDiscordAction('SYNC_GAME_FEEDS', { gameId: slug });
               }
               setEditingGame(null);
@@ -2621,6 +2628,29 @@ export default function AdminDashboard() {
                     onChange={(e) => setEditingGame({ ...editingGame, rulesText: e.target.value })}
                     placeholder="Dilarang menggunakan cheat atau X-Ray&#10;Dilarang griefing bangunan pemain lain"
                   />
+                </div>
+
+                <div>
+                  <label className="cosmic-label">Channel Discord Informasi Official Minecraft (untuk Official Game News)</label>
+                  <select
+                    className="cosmic-select font-mono"
+                    value={editingGame.discordChannelId || ''}
+                    onChange={(e) => {
+                      const ch = discordMetrics.channels?.find((c) => String(c.id) === String(e.target.value));
+                      setEditingGame({
+                        ...editingGame,
+                        discordChannelId: e.target.value,
+                        discordChannelName: ch?.name || ''
+                      });
+                    }}
+                  >
+                    <option value="">-- Pilih Channel Informasi Minecraft di Discord --</option>
+                    {discordMetrics.channels?.map((ch) => (
+                      <option key={ch.id} value={ch.id}>
+                        #{ch.name} ({ch.id})
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </>
             ) : (

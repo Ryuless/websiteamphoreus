@@ -9,8 +9,8 @@ export default function GameSite() {
   const navigate = useNavigate();
 
   const minecraftGame = gamesList.find((g) => g.id === 'minecraft');
-  const otherGames = gamesList.filter((g) => g.id !== 'minecraft');
-  const totalOfficialFeeds = (gameFeeds || []).filter((f) => f.gameId !== 'minecraft').length;
+  const officialNewsGames = gamesList;
+  const totalOfficialFeeds = (gameFeeds || []).length;
 
   const handleCopyIp = (e, id, ip) => {
     e.stopPropagation();
@@ -235,7 +235,7 @@ export default function GameSite() {
                 gap: '0.4rem'
               }}>
                 <Gamepad2 size={13} />
-                <span>{otherGames.length} DIVISI GAME</span>
+                <span>{officialNewsGames.length} DIVISI GAME</span>
               </div>
               <div style={{
                 position: 'absolute',
@@ -263,7 +263,7 @@ export default function GameSite() {
                 </span>
                 <span className="celestial-pill celestial-pill-gold" style={{ fontSize: '0.68rem' }}>
                   <Sparkles size={11} />
-                  <span>SELURUH GAME NON-MINECRAFT</span>
+                  <span>SELURUH DIVISI GAME</span>
                 </span>
               </div>
 
@@ -272,7 +272,7 @@ export default function GameSite() {
               </h2>
 
               <p style={{ color: 'var(--cosmic-silver)', fontSize: '0.95rem', lineHeight: 1.65, marginBottom: '1.35rem' }}>
-                Seluruh menu divisi game selain Minecraft dikumpulkan dalam satu halaman khusus <strong>Official News</strong>. Buka halaman ini lalu pilih game yang ingin Anda lihat untuk membaca seluruh update resmi langsung dari Discord official game tersebut.
+                Seluruh menu divisi game (termasuk saluran informasi official Minecraft) dikumpulkan dalam satu halaman khusus <strong>Official News</strong>. Buka halaman ini lalu pilih game yang ingin Anda lihat untuk membaca seluruh update resmi langsung dari Discord official game tersebut.
               </p>
 
               {/* Preview Chips of Included Games */}
@@ -281,7 +281,7 @@ export default function GameSite() {
                   DAFTAR GAME DI DALAM PORTAL INI:
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                  {otherGames.map((g) => (
+                  {officialNewsGames.map((g) => (
                     <span
                       key={g.id}
                       className="celestial-pill"
