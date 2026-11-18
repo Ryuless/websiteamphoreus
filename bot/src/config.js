@@ -1,4 +1,10 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
+dotenv.config();
 
 export const CONFIG = {
   token: process.env.DISCORD_TOKEN || "MTU2Mzg1NTc3MTU2Mzk5MTA1MA.G7G59y.OoBPYhYPg-MhawtEkM9uNkbY2R19wrdxa_X4is",

@@ -14,7 +14,7 @@ import { handleCommand, handleInteraction } from "./commands/index.js";
 import { registerSlashCommands } from "./commands/slashDefinitions.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PID_FILE = path.resolve(__dirname, "../../.bot.pid");
+const PID_FILE = path.resolve(__dirname, "../.bot.pid");
 
 // Anti-Duplicate Single Instance Safeguard
 function ensureSingleInstance() {

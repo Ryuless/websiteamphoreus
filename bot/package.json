@@ -2,11 +2,11 @@
   "name": "amphoreus-discord-bot",
   "version": "1.0.0",
   "description": "Discord Bot for Amphoreus Universe Community with Realtime Firebase Synchronization",
-  "main": "src/index.js",
+  "main": "index.js",
   "type": "module",
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "node --watch src/index.js"
+    "start": "node index.js",
+    "dev": "node --watch index.js"
   },
   "dependencies": {
     "discord.js": "^14.16.3",
