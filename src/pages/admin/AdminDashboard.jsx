@@ -155,6 +155,12 @@ export default function AdminDashboard() {
     prefix: '[RELAY]'
   });
 
+  // Bot Presence Rotation item form state
+  const [newPresenceItem, setNewPresenceItem] = useState({
+    type: 'Watching',
+    text: ''
+  });
+
   // Promotion form state
   const [promotionForm, setPromotionForm] = useState({
     memberName: '',
@@ -1405,7 +1411,7 @@ export default function AdminDashboard() {
               <span className="cosmic-subtitle">✦ DISCORD SENTINEL BOT MASTER EDITOR</span>
               <h2 className="cosmic-section-title">KONSOL KENDALI & EDITOR BOT DISCORD</h2>
               <p style={{ color: 'var(--cosmic-text-dim)', fontSize: '0.92rem', marginTop: '0.35rem' }}>
-                Kelola konfigurasi bot, saluran welcome & goodbye, kartu sambutan & perpisahan, pesan terjadwal, relay antar saluran, siaran pengumuman dua arah, dan pengumuman kenaikan pangkat langsung dari dashboard.
+                Kelola konfigurasi bot, presence & status realtime, saluran welcome & goodbye, kartu sambutan & perpisahan, pesan terjadwal, relay antar saluran, siaran pengumuman dua arah, dan pengumuman kenaikan pangkat langsung dari dashboard.
               </p>
             </div>
 
@@ -1436,6 +1442,452 @@ export default function AdminDashboard() {
                 <div style={{ background: 'rgba(28, 22, 10, 0.7)', padding: '1.2rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--cosmic-border-gold)' }}>
                   <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--cosmic-text-dim)' }}>DEWAN STAFF AKTIF</div>
                   <div className="font-serif" style={{ fontSize: '1.5rem', color: 'var(--cosmic-gold-bright)', fontWeight: 800, marginTop: '0.2rem' }}>{discordMetrics.staffCount} Akun</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Sub-Section 1B: Realtime Discord Bot Presence Editor */}
+            <div className="astral-frame">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.25rem' }}>
+                <div>
+                  <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff' }}>
+                    Editor Presence &amp; Status Bot Discord (Realtime)
+                  </h3>
+                  <p style={{ fontSize: '0.82rem', color: 'var(--cosmic-text-dim)', marginTop: '0.25rem' }}>
+                    Ubah status online, aktivitas, variabel dinamis, atau rotasi multi-status bot secara instan tanpa restart bot.
+                  </p>
+                </div>
+                <span className="celestial-pill celestial-pill-cyan" style={{ fontSize: '0.68rem' }}>
+                  ✦ SYNC OTOMATIS REALTIME
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem' }}>
+                {/* Presence Controls */}
+                <div>
+                  <div style={{ marginBottom: '1.25rem' }}>
+                    <label className="cosmic-label">Status Kehadiran Bot</label>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '0.55rem' }}>
+                      {[
+                        { id: 'online', label: 'Online', dot: '#23a55a' },
+                        { id: 'idle', label: 'Idle', dot: '#f0b232' },
+                        { id: 'dnd', label: 'Do Not Disturb', dot: '#f23f43' },
+                        { id: 'invisible', label: 'Invisible', dot: '#80848e' }
+                      ].map((st) => {
+                        const isSelected = (botSettings.presenceStatus || 'online') === st.id;
+                        return (
+                          <button
+                            key={st.id}
+                            type="button"
+                            onClick={() => updateBotConfig({ presenceStatus: st.id })}
+                            className={`astral-btn astral-btn-pill ${isSelected ? 'astral-btn-gold' : 'astral-btn-ghost'}`}
+                            style={{ padding: '0.5rem 0.85rem', fontSize: '0.74rem', justifyContent: 'center' }}
+                          >
+                            <span
+                              style={{
+                                width: '8px',
+                                height: '8px',
+                                borderRadius: '50%',
+                                background: st.dot,
+                                boxShadow: `0 0 8px ${st.dot}`,
+                                flexShrink: 0
+                              }}
+                            />
+                            <span>{st.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'minmax(130px, 0.45fr) 1fr', gap: '0.85rem', marginBottom: '1rem' }}>
+                    <div>
+                      <label className="cosmic-label">Jenis Aktivitas</label>
+                      <select
+                        className="cosmic-select font-mono"
+                        value={botSettings.presenceType || 'Watching'}
+                        onChange={(e) => updateBotConfig({ presenceType: e.target.value })}
+                      >
+                        <option value="Watching">Watching</option>
+                        <option value="Playing">Playing</option>
+                        <option value="Listening">Listening</option>
+                        <option value="Competing">Competing</option>
+                        <option value="Streaming">Streaming</option>
+                        <option value="Custom">Custom Status</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="cosmic-label">Teks Aktivitas Utama</label>
+                      <input
+                        type="text"
+                        className="cosmic-input"
+                        maxLength={128}
+                        value={botSettings.presenceText ?? 'Amphoreus Universe • {members} Warga'}
+                        onChange={(e) => updateBotConfig({ presenceText: e.target.value })}
+                        placeholder="Amphoreus Universe • {members} Warga"
+                      />
+                    </div>
+                  </div>
+
+                  <div style={{ marginBottom: '1.1rem' }}>
+                    <div className="font-mono" style={{ fontSize: '0.68rem', color: 'var(--cosmic-text-muted)', marginBottom: '0.45rem' }}>
+                      Sisipkan variabel realtime:
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                      {['{members}', '{online}', '{server}', '{channels}'].map((token) => (
+                        <button
+                          key={token}
+                          type="button"
+                          onClick={() => {
+                            const cur = botSettings.presenceText || '';
+                            updateBotConfig({ presenceText: `${cur}${cur ? ' ' : ''}${token}` });
+                          }}
+                          className="celestial-pill"
+                          style={{ cursor: 'pointer', fontSize: '0.68rem', padding: '0.24rem 0.65rem' }}
+                        >
+                          + {token}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {(botSettings.presenceType || 'Watching') === 'Streaming' && (
+                    <div style={{ marginBottom: '1.1rem' }}>
+                      <label className="cosmic-label">URL Streaming (Twitch / YouTube)</label>
+                      <input
+                        type="url"
+                        className="cosmic-input font-mono"
+                        value={botSettings.presenceStreamUrl || ''}
+                        onChange={(e) => updateBotConfig({ presenceStreamUrl: e.target.value })}
+                        placeholder="https://twitch.tv/amphoreus atau https://youtube.com/watch?v=..."
+                      />
+                    </div>
+                  )}
+
+                  {/* Multi-Status Auto Rotation */}
+                  <div
+                    style={{
+                      padding: '1rem',
+                      borderRadius: 'var(--radius-lg)',
+                      background: 'rgba(8, 16, 40, 0.72)',
+                      border: '1px solid var(--cosmic-border-dim)',
+                      marginBottom: '1.1rem'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem', marginBottom: '0.85rem' }}>
+                      <div>
+                        <div className="font-mono" style={{ fontSize: '0.74rem', color: '#fff', fontWeight: 700 }}>
+                          ROTASI MULTI-PRESENCE OTOMATIS
+                        </div>
+                        <div className="font-mono" style={{ fontSize: '0.66rem', color: 'var(--cosmic-text-muted)' }}>
+                          Berganti otomatis antar beberapa teks status secara berkala
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => updateBotConfig({ presenceRotationEnabled: !botSettings.presenceRotationEnabled })}
+                        className={`astral-btn astral-btn-pill ${botSettings.presenceRotationEnabled ? 'astral-btn-gold' : 'astral-btn-ghost'}`}
+                        style={{ padding: '0.38rem 0.9rem', fontSize: '0.7rem' }}
+                      >
+                        {botSettings.presenceRotationEnabled ? 'ROTASI AKTIF ✓' : 'ROTASI NONAKTIF'}
+                      </button>
+                    </div>
+
+                    {botSettings.presenceRotationEnabled && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                        <div>
+                          <label className="cosmic-label">Interval Pergantian</label>
+                          <select
+                            className="cosmic-select font-mono"
+                            value={botSettings.presenceRotationIntervalSec || 30}
+                            onChange={(e) => updateBotConfig({ presenceRotationIntervalSec: Number(e.target.value) })}
+                          >
+                            <option value={15}>Setiap 15 detik</option>
+                            <option value={30}>Setiap 30 detik</option>
+                            <option value={60}>Setiap 60 detik (1 menit)</option>
+                            <option value={120}>Setiap 120 detik (2 menit)</option>
+                          </select>
+                        </div>
+
+                        {(botSettings.presenceRotationList || []).length > 0 && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                            {(botSettings.presenceRotationList || []).map((item, idx) => (
+                              <div
+                                key={`${item.type}-${idx}`}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: '0.5rem',
+                                  padding: '0.5rem 0.7rem',
+                                  borderRadius: 'var(--radius-md)',
+                                  background: 'rgba(15, 25, 58, 0.85)',
+                                  border: '1px solid rgba(148, 163, 184, 0.18)'
+                                }}
+                              >
+                                <div className="font-mono" style={{ fontSize: '0.72rem', color: '#e2e8f0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  <span style={{ color: 'var(--cosmic-cyan-bright)', fontWeight: 700 }}>[{item.type}]</span> {item.text}
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const next = (botSettings.presenceRotationList || []).filter((_, i) => i !== idx);
+                                    updateBotConfig({ presenceRotationList: next });
+                                  }}
+                                  className="astral-btn astral-btn-danger"
+                                  style={{ padding: '0.25rem 0.5rem', fontSize: '0.68rem', flexShrink: 0 }}
+                                >
+                                  <Trash2 size={12} />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        <div style={{ display: 'grid', gridTemplateColumns: '115px 1fr auto', gap: '0.5rem', alignItems: 'center' }}>
+                          <select
+                            className="cosmic-select font-mono"
+                            style={{ fontSize: '0.74rem' }}
+                            value={newPresenceItem.type}
+                            onChange={(e) => setNewPresenceItem({ ...newPresenceItem, type: e.target.value })}
+                          >
+                            <option value="Watching">Watching</option>
+                            <option value="Playing">Playing</option>
+                            <option value="Listening">Listening</option>
+                            <option value="Competing">Competing</option>
+                            <option value="Custom">Custom</option>
+                          </select>
+                          <input
+                            type="text"
+                            className="cosmic-input"
+                            style={{ fontSize: '0.78rem' }}
+                            value={newPresenceItem.text}
+                            onChange={(e) => setNewPresenceItem({ ...newPresenceItem, text: e.target.value })}
+                            placeholder="Tambah teks rotasi (cth: /help • {members} Warga)"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!newPresenceItem.text.trim()) return;
+                              const next = [
+                                ...(botSettings.presenceRotationList || []),
+                                { type: newPresenceItem.type, text: newPresenceItem.text.trim() }
+                              ];
+                              updateBotConfig({ presenceRotationList: next });
+                              setNewPresenceItem({ ...newPresenceItem, text: '' });
+                            }}
+                            className="astral-btn astral-btn-cyan astral-btn-pill"
+                            style={{ padding: '0.5rem 0.85rem', fontSize: '0.72rem' }}
+                          >
+                            <Plus size={13} />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const payload = {
+                        presenceStatus: botSettings.presenceStatus || 'online',
+                        presenceType: botSettings.presenceType || 'Watching',
+                        presenceText: botSettings.presenceText || 'Amphoreus Universe • {members} Warga',
+                        presenceStreamUrl: botSettings.presenceStreamUrl || '',
+                        presenceRotationEnabled: Boolean(botSettings.presenceRotationEnabled),
+                        presenceRotationIntervalSec: Number(botSettings.presenceRotationIntervalSec) || 30,
+                        presenceRotationList: Array.isArray(botSettings.presenceRotationList) ? botSettings.presenceRotationList : []
+                      };
+                      await updateBotConfig(payload);
+                      const res = await dispatchDiscordAction('UPDATE_PRESENCE', payload);
+                      showNotification(
+                        res?.success
+                          ? '✦ Presence & Status Bot Discord berhasil diterapkan secara realtime!'
+                          : res?.message || 'Gagal menerapkan presence bot.'
+                      );
+                    }}
+                    className="astral-btn astral-btn-gold astral-btn-pill"
+                    style={{ width: '100%' }}
+                  >
+                    <span>TERAPKAN PRESENCE KE DISCORD SEKARANG</span>
+                  </button>
+                </div>
+
+                {/* Live Discord Bot Profile Card Preview */}
+                <div>
+                  <label className="cosmic-label">Pratinjau Langsung Profil Bot di Discord</label>
+                  {(() => {
+                    const statusKey = botSettings.presenceStatus || 'online';
+                    const typeKey = botSettings.presenceType || 'Watching';
+                    const isStreamingValid =
+                      typeKey === 'Streaming' &&
+                      /^https?:\/\/(www\.)?(twitch\.tv|youtube\.com|youtu\.be)\//i.test((botSettings.presenceStreamUrl || '').trim());
+
+                    const statusColorMap = {
+                      online: '#23a55a',
+                      idle: '#f0b232',
+                      dnd: '#f23f43',
+                      invisible: '#80848e'
+                    };
+                    const statusDotColor = isStreamingValid ? '#593695' : (statusColorMap[statusKey] || '#23a55a');
+                    const statusLabelMap = {
+                      online: 'Online',
+                      idle: 'Idle / Away',
+                      dnd: 'Do Not Disturb',
+                      invisible: 'Invisible / Offline'
+                    };
+
+                    const prefixMap = {
+                      Watching: 'Watching ',
+                      Playing: 'Playing ',
+                      Listening: 'Listening to ',
+                      Competing: 'Competing in ',
+                      Streaming: 'Streaming ',
+                      Custom: ''
+                    };
+
+                    const renderVars = (raw) =>
+                      String(raw || 'Amphoreus Universe')
+                        .replace(/\{\{?members\}?\}/gi, String(discordMetrics.totalMembers || 0))
+                        .replace(/\{\{?memberCount\}?\}/gi, String(discordMetrics.totalMembers || 0))
+                        .replace(/\{\{?online\}?\}/gi, String(discordMetrics.activeMembers || 0))
+                        .replace(/\{\{?server\}?\}/gi, discordMetrics.serverName || serverProfile.name || 'Amphoreus Universe')
+                        .replace(/\{\{?serverName\}?\}/gi, discordMetrics.serverName || serverProfile.name || 'Amphoreus Universe')
+                        .replace(/\{\{?channels\}?\}/gi, String(discordMetrics.channels?.length || 0));
+
+                    const rotationList = Array.isArray(botSettings.presenceRotationList) ? botSettings.presenceRotationList : [];
+                    const activePreviewEntry =
+                      botSettings.presenceRotationEnabled && rotationList.length > 0
+                        ? rotationList[0]
+                        : {
+                            type: typeKey,
+                            text: botSettings.presenceText ?? 'Amphoreus Universe • {members} Warga'
+                          };
+
+                    return (
+                      <div
+                        style={{
+                          background: 'linear-gradient(160deg, #11162a 0%, #090d1b 100%)',
+                          border: '1px solid var(--cosmic-border-glow)',
+                          borderRadius: 'var(--radius-xl)',
+                          overflow: 'hidden',
+                          boxShadow: '0 14px 36px rgba(0, 0, 0, 0.65)'
+                        }}
+                      >
+                        {/* Discord Mini Profile Banner */}
+                        <div
+                          style={{
+                            height: '82px',
+                            background: 'linear-gradient(125deg, rgba(56, 189, 248, 0.35), rgba(229, 190, 89, 0.3), rgba(168, 85, 247, 0.35))',
+                            borderBottom: '1px solid rgba(255,255,255,0.08)'
+                          }}
+                        />
+                        <div style={{ padding: '0 1.25rem 1.35rem', marginTop: '-34px' }}>
+                          <div style={{ position: 'relative', width: '74px', height: '74px', marginBottom: '0.85rem' }}>
+                            <div
+                              style={{
+                                width: '74px',
+                                height: '74px',
+                                borderRadius: '50%',
+                                background: 'linear-gradient(135deg, #1e293b, #0f172a)',
+                                border: '4px solid #0d1224',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                color: 'var(--cosmic-gold-bright)',
+                                fontSize: '1.85rem',
+                                boxShadow: '0 0 20px rgba(229, 190, 89, 0.35)'
+                              }}
+                            >
+                              ✦
+                            </div>
+                            <span
+                              title={statusLabelMap[statusKey]}
+                              style={{
+                                position: 'absolute',
+                                right: '2px',
+                                bottom: '2px',
+                                width: '20px',
+                                height: '20px',
+                                borderRadius: '50%',
+                                background: statusDotColor,
+                                border: '4px solid #0d1224',
+                                boxShadow: `0 0 10px ${statusDotColor}`
+                              }}
+                            />
+                          </div>
+
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.2rem' }}>
+                            <span className="font-serif" style={{ fontSize: '1.15rem', fontWeight: 800, color: '#fff' }}>
+                              Amphoreus Sentinel
+                            </span>
+                            <span
+                              className="font-mono"
+                              style={{
+                                fontSize: '0.62rem',
+                                fontWeight: 700,
+                                background: '#5865f2',
+                                color: '#fff',
+                                padding: '0.12rem 0.42rem',
+                                borderRadius: '4px'
+                              }}
+                            >
+                              ✓ APP
+                            </span>
+                          </div>
+                          <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--cosmic-text-muted)', marginBottom: '1rem' }}>
+                            Status: <span style={{ color: statusDotColor, fontWeight: 700 }}>{isStreamingValid ? 'Streaming Live' : statusLabelMap[statusKey]}</span>
+                          </div>
+
+                          {/* Rendered Activity Box */}
+                          <div
+                            style={{
+                              background: 'rgba(15, 23, 48, 0.85)',
+                              border: '1px solid rgba(148, 163, 184, 0.18)',
+                              borderRadius: 'var(--radius-lg)',
+                              padding: '0.9rem 1rem'
+                            }}
+                          >
+                            <div className="font-mono" style={{ fontSize: '0.65rem', color: 'var(--cosmic-text-muted)', letterSpacing: '0.08em', marginBottom: '0.35rem' }}>
+                              AKTIVITAS SAAT INI
+                            </div>
+                            <div style={{ fontSize: '0.88rem', color: '#f8fafc', lineHeight: 1.5 }}>
+                              <strong style={{ color: 'var(--cosmic-cyan-bright)' }}>{prefixMap[activePreviewEntry.type] ?? ''}</strong>
+                              <span>{renderVars(activePreviewEntry.text)}</span>
+                            </div>
+                          </div>
+
+                          {botSettings.presenceRotationEnabled && rotationList.length > 0 && (
+                            <div style={{ marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                              <div className="font-mono" style={{ fontSize: '0.65rem', color: 'var(--cosmic-gold-bright)', marginBottom: '0.45rem' }}>
+                                ANTRIAN ROTASI ({rotationList.length} STATUS • SETIAP {botSettings.presenceRotationIntervalSec || 30}D)
+                              </div>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                                {rotationList.map((entry, idx) => (
+                                  <div key={idx} className="font-mono" style={{ fontSize: '0.7rem', color: 'var(--cosmic-text-dim)' }}>
+                                    {idx + 1}. <span style={{ color: 'var(--cosmic-cyan-bright)' }}>{prefixMap[entry.type] || ''}</span>{renderVars(entry.text)}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Live Bot Confirmation Footer */}
+                          <div style={{ marginTop: '0.9rem', paddingTop: '0.75rem', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                            {discordMetrics.botPresence?.appliedAt ? (
+                              <div className="font-mono" style={{ fontSize: '0.68rem', color: '#34d399', lineHeight: 1.5 }}>
+                                ✓ Aktif di Bot Discord: <strong>{discordMetrics.botPresence.type}</strong> {discordMetrics.botPresence.text}
+                              </div>
+                            ) : (
+                              <div className="font-mono" style={{ fontSize: '0.68rem', color: 'var(--cosmic-gold)', lineHeight: 1.5 }}>
+                                ⚠ Menunggu sinkronisasi bot — pastikan update kode bot terbaru sudah di-push &amp; direstart di bot-hosting.net.
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             </div>

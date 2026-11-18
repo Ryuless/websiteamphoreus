@@ -3,6 +3,7 @@ import { EmbedBuilder } from "discord.js";
 import { db } from "../firebase.js";
 import { buildWelcomePayload } from "./welcomeService.js";
 import { buildGoodbyePayload } from "./goodbyeService.js";
+import { applyPresenceFromConfig } from "./presenceService.js";
 import { syncAllGameFeeds } from "./gameFeedSync.js";
 
 /**
@@ -191,9 +192,13 @@ async function handleActionExecution(client, action) {
 
       await channel.send(goodbyePayload);
     }
+  } else if (type === "UPDATE_PRESENCE") {
+    applyPresenceFromConfig(client, payload || {});
   } else if (type === "SYNC_GAME_FEEDS") {
     for (const guild of client.guilds.cache.values()) {
       await syncAllGameFeeds(guild);
     }
+  } else {
+    throw new Error(`Unsupported action type: ${type}`);
   }
 }

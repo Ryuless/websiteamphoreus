@@ -1,4 +1,4 @@
-import { Client, GatewayIntentBits, ActivityType } from "discord.js";
+import { Client, GatewayIntentBits } from "discord.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -6,6 +6,7 @@ import { CONFIG } from "./config.js";
 import { syncGuildTelemetry } from "./services/discordSync.js";
 import { handleNewMemberJoin } from "./services/welcomeService.js";
 import { handleMemberLeave } from "./services/goodbyeService.js";
+import { startPresenceManager } from "./services/presenceService.js";
 import { handleChannelRelay } from "./services/relayService.js";
 import { startScheduler } from "./services/schedulerService.js";
 import { startActionListener } from "./services/actionListener.js";
@@ -89,16 +90,8 @@ client.once("ready", async () => {
   console.log(`✦ Prefix Default: ${CONFIG.prefix} & Native Slash Commands (/)`);
   console.log(`======================================================\n`);
 
-  // Set Rich Celestial Activity Presence
-  client.user.setPresence({
-    activities: [
-      {
-        name: "Amphoreus Universe (Est. Juni 2026)",
-        type: ActivityType.Watching
-      }
-    ],
-    status: "online"
-  });
+  // Start Realtime Presence Manager (synced with Admin Dashboard bot_settings/config)
+  startPresenceManager(client);
 
   // Register Discord Slash Commands (/)
   await registerSlashCommands(client);
