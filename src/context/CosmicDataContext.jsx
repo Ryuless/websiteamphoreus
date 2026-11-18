@@ -12,6 +12,54 @@ import {
 
 const CosmicDataContext = createContext(null);
 
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function unflattenFirestoreDoc(raw) {
+  if (!raw || typeof raw !== 'object') return {};
+  const cloneObj = (obj) => {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return obj;
+    const out = {};
+    for (const [k, v] of Object.entries(obj)) {
+      if (UNSAFE_KEYS.has(k)) continue;
+      out[k] = v && typeof v === 'object' && !Array.isArray(v) ? cloneObj(v) : v;
+    }
+    return out;
+  };
+
+  const result = {};
+  const dottedEntries = [];
+
+  for (const [key, value] of Object.entries(raw)) {
+    if (UNSAFE_KEYS.has(key)) continue;
+    if (key.includes('.')) {
+      dottedEntries.push([key, value]);
+    } else {
+      result[key] = value && typeof value === 'object' && !Array.isArray(value) ? cloneObj(value) : value;
+    }
+  }
+
+  for (const [dottedKey, value] of dottedEntries) {
+    const parts = dottedKey.split('.').filter((p) => p && !UNSAFE_KEYS.has(p));
+    if (parts.length === 0) continue;
+    let cursor = result;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const seg = parts[i];
+      if (!cursor[seg] || typeof cursor[seg] !== 'object' || Array.isArray(cursor[seg])) {
+        cursor[seg] = {};
+      }
+      cursor = cursor[seg];
+    }
+    const leaf = parts[parts.length - 1];
+    if (typeof value === 'number' && typeof cursor[leaf] === 'number') {
+      cursor[leaf] += value;
+    } else if (cursor[leaf] === undefined) {
+      cursor[leaf] = value;
+    }
+  }
+
+  return result;
+}
+
 export function CosmicDataProvider({ children }) {
   // Helper to load cached real data while discarding obsolete legacy dummy items
   const loadLocal = (key, fallback) => {
@@ -78,8 +126,8 @@ export function CosmicDataProvider({ children }) {
   const [galleryList, setGalleryList] = useState(() => loadLocal('gallery', []));
   const [gamesList, setGamesList] = useState(() => loadLocal('games', []));
   const [gameFeeds, setGameFeeds] = useState(() => loadLocal('game_feeds', []));
-  const [analyticsDaily, setAnalyticsDaily] = useState(() => loadLocal('analytics_daily', []));
-  const [memberActivity, setMemberActivity] = useState(() => loadLocal('member_activity', []));
+  const [analyticsDaily, setAnalyticsDaily] = useState(() => loadLocal('analytics_daily', []).map(unflattenFirestoreDoc));
+  const [memberActivity, setMemberActivity] = useState(() => loadLocal('member_activity', []).map(unflattenFirestoreDoc));
   const [newsList, setNewsList] = useState(() => loadLocal('news', []));
   const [botSettings, setBotSettings] = useState(() => loadLocal('bot_settings', {
     welcomeEnabled: true,
@@ -208,7 +256,7 @@ export function CosmicDataProvider({ children }) {
       const analyticsRef = collection(db, 'analytics_daily');
       unsubs.push(
         onSnapshot(analyticsRef, (snap) => {
-          const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          const list = snap.docs.map(d => ({ id: d.id, ...unflattenFirestoreDoc(d.data()) }));
           list.sort((a, b) => (a.date || a.id).localeCompare(b.date || b.id));
           setAnalyticsDaily(list);
           saveLocal('analytics_daily', list);
@@ -219,7 +267,7 @@ export function CosmicDataProvider({ children }) {
       const memberActRef = collection(db, 'member_activity');
       unsubs.push(
         onSnapshot(memberActRef, (snap) => {
-          const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          const list = snap.docs.map(d => ({ id: d.id, ...unflattenFirestoreDoc(d.data()) }));
           setMemberActivity(list);
           saveLocal('member_activity', list);
         }, (err) => console.warn('Member activity listener note:', err))

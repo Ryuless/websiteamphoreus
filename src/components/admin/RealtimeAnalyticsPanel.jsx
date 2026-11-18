@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useCosmicData } from '../../context/CosmicDataContext';
+import { isExcludedVoiceChannel } from '../../utils/voiceFilters';
 import {
   MessageSquare,
   Mic,
@@ -45,15 +46,50 @@ function shortDateLabel(dateKey) {
   return `${parts[2]}/${parts[1]}`;
 }
 
+function getWibHourKey(isoOrMs) {
+  const ms = typeof isoOrMs === 'number' ? isoOrMs : Date.parse(isoOrMs || '');
+  const validMs = Number.isFinite(ms) ? ms : Date.now();
+  const wib = new Date(validMs + 7 * 60 * 60 * 1000);
+  return String(wib.getUTCHours()).padStart(2, '0');
+}
+
+function buildNiceTicks(rawMax, maxSteps = 4) {
+  const safeMax = Math.max(1, Math.ceil(rawMax));
+  if (safeMax <= maxSteps) {
+    const ticks = [];
+    for (let i = 0; i <= safeMax; i++) ticks.push(i);
+    return { niceMax: safeMax, ticks };
+  }
+  const step = Math.ceil(safeMax / maxSteps);
+  const niceMax = step * maxSteps;
+  const ticks = [];
+  for (let i = 0; i <= maxSteps; i++) ticks.push(i * step);
+  return { niceMax, ticks };
+}
+
+function formatShortDurationTick(sec) {
+  const s = Math.max(0, Math.round(sec));
+  if (s === 0) return '0';
+  if (s >= 3600) {
+    const hrs = s / 3600;
+    return `${hrs % 1 === 0 ? hrs.toFixed(0) : hrs.toFixed(1)}j`;
+  }
+  if (s >= 60) {
+    const mins = s / 60;
+    return `${mins % 1 === 0 ? mins.toFixed(0) : mins.toFixed(1)}m`;
+  }
+  return `${s}d`;
+}
+
 /**
  * Crisp responsive SVG Area + Line Chart with hover readout.
  */
-function CosmicAreaChart({ data, valueKey, labelKey = 'label', color = '#38bdf8', gradientId, unit = '', valueFormatter }) {
+function CosmicAreaChart({ data, valueKey, labelKey = 'label', color = '#38bdf8', gradientId, unit = '', valueFormatter, tickFormatter }) {
   const [hoveredIdx, setHoveredIdx] = useState(null);
 
   const width = 680;
   const height = 210;
-  const padL = 42;
+  const padL = 48;
   const padR = 16;
   const padT = 18;
   const padB = 32;
@@ -61,12 +97,14 @@ function CosmicAreaChart({ data, valueKey, labelKey = 'label', color = '#38bdf8'
   const plotH = height - padT - padB;
 
   const values = data.map((d) => Number(d[valueKey] || 0));
-  const maxVal = Math.max(1, ...values);
+  const rawMax = Math.max(0, ...values);
+  const { niceMax, ticks } = buildNiceTicks(rawMax, 4);
 
   const points = data.map((d, i) => {
+    const val = Number(d[valueKey] || 0);
     const x = data.length <= 1 ? padL + plotW / 2 : padL + (i / (data.length - 1)) * plotW;
-    const y = padT + plotH - (Number(d[valueKey] || 0) / maxVal) * plotH;
-    return { x, y, item: d, val: Number(d[valueKey] || 0) };
+    const y = padT + plotH - (val / niceMax) * plotH;
+    return { x, y, item: d, val };
   });
 
   const linePath = points
@@ -103,9 +141,9 @@ function CosmicAreaChart({ data, valueKey, labelKey = 'label', color = '#38bdf8'
         </defs>
 
         {/* Horizontal grid lines */}
-        {[0, 0.25, 0.5, 0.75, 1].map((ratio, idx) => {
+        {ticks.map((gridVal, idx) => {
+          const ratio = gridVal / niceMax;
           const y = padT + plotH * (1 - ratio);
-          const gridVal = Math.round(maxVal * ratio);
           return (
             <g key={idx}>
               <line
@@ -124,7 +162,7 @@ function CosmicAreaChart({ data, valueKey, labelKey = 'label', color = '#38bdf8'
                 fontSize="10"
                 fontFamily="var(--cosmic-font-mono)"
               >
-                {gridVal}
+                {tickFormatter ? tickFormatter(gridVal) : gridVal}
               </text>
             </g>
           );
@@ -192,10 +230,11 @@ function JoinLeaveBarChart({ data }) {
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
 
-  const maxVal = Math.max(
-    1,
+  const rawMax = Math.max(
+    0,
     ...data.map((d) => Math.max(Number(d.joins || 0), Number(d.leaves || 0)))
   );
+  const { niceMax, ticks } = buildNiceTicks(rawMax, 3);
 
   const groupW = plotW / Math.max(1, data.length);
   const barW = Math.min(18, Math.max(4, groupW * 0.34));
@@ -217,13 +256,14 @@ function JoinLeaveBarChart({ data }) {
       </div>
 
       <svg viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: 'auto', display: 'block', overflow: 'visible' }}>
-        {[0, 0.5, 1].map((ratio, idx) => {
+        {ticks.map((gridVal, idx) => {
+          const ratio = gridVal / niceMax;
           const y = padT + plotH * (1 - ratio);
           return (
             <g key={idx}>
               <line x1={padL} y1={y} x2={width - padR} y2={y} stroke="rgba(148, 163, 184, 0.14)" strokeDasharray="3 4" />
               <text x={padL - 8} y={y + 4} textAnchor="end" fill="#64748b" fontSize="10" fontFamily="var(--cosmic-font-mono)">
-                {Math.round(maxVal * ratio)}
+                {gridVal}
               </text>
             </g>
           );
@@ -231,8 +271,8 @@ function JoinLeaveBarChart({ data }) {
 
         {data.map((d, i) => {
           const cx = padL + i * groupW + groupW / 2;
-          const jH = (Number(d.joins || 0) / maxVal) * plotH;
-          const lH = (Number(d.leaves || 0) / maxVal) * plotH;
+          const jH = (Number(d.joins || 0) / niceMax) * plotH;
+          const lH = (Number(d.leaves || 0) / niceMax) * plotH;
           return (
             <g
               key={d.date || i}
@@ -320,6 +360,7 @@ export default function RealtimeAnalyticsPanel() {
       }
       if (rec.channelMessages) {
         Object.entries(rec.channelMessages).forEach(([cid, info]) => {
+          if (!info || typeof info !== 'object') return;
           const prev = textChannelsMap.get(cid) || { id: cid, name: info.name || cid, count: 0 };
           prev.count += Number(info.count || 0);
           if (info.name) prev.name = info.name;
@@ -328,10 +369,15 @@ export default function RealtimeAnalyticsPanel() {
       }
       if (rec.voiceByChannel) {
         Object.entries(rec.voiceByChannel).forEach(([cid, info]) => {
-          const prev = voiceChannelsMap.get(cid) || { id: cid, name: info.name || cid, seconds: 0, sessions: 0 };
+          if (!info || typeof info !== 'object') return;
+          if (isExcludedVoiceChannel(cid, info.name)) return;
+          const prev = voiceChannelsMap.get(cid) || { id: cid, name: info.name || cid, seconds: 0, sessions: 0, lastActiveAt: null };
           prev.seconds += Number(info.seconds || 0);
           prev.sessions += Number(info.sessions || 0);
           if (info.name) prev.name = info.name;
+          if (info.lastActiveAt && (!prev.lastActiveAt || info.lastActiveAt > prev.lastActiveAt)) {
+            prev.lastActiveAt = info.lastActiveAt;
+          }
           voiceChannelsMap.set(cid, prev);
         });
       }
@@ -347,13 +393,37 @@ export default function RealtimeAnalyticsPanel() {
       });
     }
 
-    // If period is 'daily', build 24-hour chat series for today's hourly chart
-    const todayRec = dailyMap.get(dateKeys[0]) || {};
+    // Build 24-hour chat & voice series for today's hourly charts (Harian mode)
+    const todayRec = dailyMap.get(dateKeys[dateKeys.length - 1]) || {};
+    const fallbackHour = getWibHourKey(todayRec.updatedAt || nowMs);
+
+    const hourlyChatMap = { ...(todayRec.hourlyMessages || {}) };
+    const hourlyChatSum = Object.values(hourlyChatMap).reduce((sum, v) => sum + Number(v || 0), 0);
+    if (hourlyChatSum === 0 && Number(todayRec.messagesCount || 0) > 0) {
+      hourlyChatMap[fallbackHour] = Number(todayRec.messagesCount || 0);
+    }
+
+    const hourlyVoiceMap = { ...(todayRec.hourlyVoiceSeconds || {}) };
+    const hourlyVoiceSum = Object.values(hourlyVoiceMap).reduce((sum, v) => sum + Number(v || 0), 0);
+    if (hourlyVoiceSum === 0 && Number(todayRec.voiceSecondsTotal || 0) > 0) {
+      hourlyVoiceMap[fallbackHour] = Number(todayRec.voiceSecondsTotal || 0);
+    }
+
     const hourlySeries = Array.from({ length: 24 }, (_, hr) => {
       const hh = String(hr).padStart(2, '0');
       return {
         label: `${hh}:00`,
-        messages: Number(todayRec.hourlyMessages?.[hh] || 0)
+        messages: Number(hourlyChatMap[hh] || 0)
+      };
+    });
+
+    const hourlyVoiceSeries = Array.from({ length: 24 }, (_, hr) => {
+      const hh = String(hr).padStart(2, '0');
+      const secs = Number(hourlyVoiceMap[hh] || 0);
+      return {
+        label: `${hh}:00`,
+        voiceSeconds: secs,
+        voiceMinutes: Math.round(secs / 60)
       };
     });
 
@@ -392,10 +462,15 @@ export default function RealtimeAnalyticsPanel() {
         });
       }
 
-      let favVoice = m.lastVoiceChannel || '-';
+      let favVoice =
+        m.lastVoiceChannel && !isExcludedVoiceChannel(null, m.lastVoiceChannel)
+          ? m.lastVoiceChannel
+          : '-';
       let maxV = 0;
       if (m.voiceByChannel) {
-        Object.values(m.voiceByChannel).forEach((ch) => {
+        Object.entries(m.voiceByChannel).forEach(([cid, ch]) => {
+          if (!ch || typeof ch !== 'object') return;
+          if (isExcludedVoiceChannel(cid, ch.name)) return;
           if ((ch.seconds || 0) > maxV) {
             maxV = ch.seconds;
             favVoice = ch.name || favVoice;
@@ -430,6 +505,47 @@ export default function RealtimeAnalyticsPanel() {
       .filter((m) => m.periodVoiceSeconds > 0 || m.totalVoiceSeconds > 0)
       .slice(0, 10);
 
+    // Live users per voice channel & recent voice channel history from memberActivity
+    const liveVoiceByChannelId = new Map();
+    const recentVoiceHistory = [];
+    (memberActivity || []).forEach((m) => {
+      const validLiveVoice =
+        m.inVoiceNow &&
+        m.currentVoiceChannelId &&
+        !isExcludedVoiceChannel(m.currentVoiceChannelId, m.currentVoiceChannel);
+      if (validLiveVoice) {
+        liveVoiceByChannelId.set(
+          m.currentVoiceChannelId,
+          (liveVoiceByChannelId.get(m.currentVoiceChannelId) || 0) + 1
+        );
+      }
+      const chName = validLiveVoice ? m.currentVoiceChannel : m.lastVoiceChannel;
+      const chId = validLiveVoice ? m.currentVoiceChannelId : null;
+      const ts = m.lastVoiceAt || m.voiceJoinedAt || null;
+      if (chName && ts && !isExcludedVoiceChannel(chId, chName)) {
+        const chEntry = m.voiceByChannel
+          ? Object.entries(m.voiceByChannel).find(
+              ([cid, v]) => v && v.name === chName && !isExcludedVoiceChannel(cid, v.name)
+            )?.[1]
+          : null;
+        recentVoiceHistory.push({
+          userId: m.userId || m.id,
+          displayName: m.displayName || m.username || m.id,
+          avatarUrl: m.avatarUrl || 'https://cdn.discordapp.com/embed/avatars/0.png',
+          channelName: chName,
+          inVoiceNow: Boolean(validLiveVoice),
+          channelSeconds: Number(chEntry?.seconds || m.totalVoiceSeconds || 0),
+          lastVoiceAt: ts
+        });
+      }
+    });
+    recentVoiceHistory.sort((a, b) => new Date(b.lastVoiceAt) - new Date(a.lastVoiceAt));
+
+    const enrichedVoiceChannels = voiceChannels.map((vc) => ({
+      ...vc,
+      liveUsers: liveVoiceByChannelId.get(vc.id) || 0
+    }));
+
     return {
       dateRange: `${dateKeys[0]} s/d ${dateKeys[dateKeys.length - 1]}`,
       totalMessages,
@@ -443,8 +559,10 @@ export default function RealtimeAnalyticsPanel() {
       uniqueVoiceUsersCount: uniqueVoiceUsers.size,
       series,
       hourlySeries,
+      hourlyVoiceSeries,
       topTextChannels,
-      voiceChannels,
+      voiceChannels: enrichedVoiceChannels,
+      recentVoiceHistory: recentVoiceHistory.slice(0, 5),
       topChatMembers,
       topVoiceMembers
     };
@@ -579,16 +697,19 @@ export default function RealtimeAnalyticsPanel() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.15rem' }}>
             <Activity size={18} color="var(--cosmic-gold-bright)" />
             <h3 className="font-serif" style={{ fontSize: '1.2rem', color: '#fff', fontWeight: 700 }}>
-              Grafik Akumulasi Durasi Voice (Menit)
+              {period === 'daily'
+                ? 'Grafik Aktivitas Voice Per Jam (Hari Ini)'
+                : `Grafik Akumulasi Durasi Voice (${daysCount} Hari)`}
             </h3>
           </div>
           <CosmicAreaChart
-            data={analyticsSummary.series}
-            valueKey="voiceMinutes"
+            data={period === 'daily' ? analyticsSummary.hourlyVoiceSeries : analyticsSummary.series}
+            valueKey="voiceSeconds"
             color="#e5be59"
             gradientId="voiceTrendGrad"
-            unit="menit"
-            valueFormatter={(mins) => formatDuration(mins * 60)}
+            unit="detik"
+            valueFormatter={(secs) => formatDuration(secs)}
+            tickFormatter={formatShortDurationTick}
           />
         </div>
 
@@ -613,14 +734,21 @@ export default function RealtimeAnalyticsPanel() {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
               {analyticsSummary.voiceChannels.map((vc) => {
-                const pct = Math.max(4, Math.round((vc.seconds / maxVoiceChSec) * 100));
+                const pct = vc.seconds > 0 ? Math.max(4, Math.round((vc.seconds / maxVoiceChSec) * 100)) : 2;
                 const share = analyticsSummary.totalVoiceSeconds > 0
                   ? Math.round((vc.seconds / analyticsSummary.totalVoiceSeconds) * 100)
                   : 0;
                 return (
                   <div key={vc.id}>
-                    <div className="font-mono" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', marginBottom: '0.32rem', gap: '0.5rem' }}>
-                      <span style={{ color: '#fff', fontWeight: 600 }}>🔊 {vc.name}</span>
+                    <div className="font-mono" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', marginBottom: '0.32rem', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <span style={{ color: '#fff', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                        🔊 {vc.name}
+                        {vc.liveUsers > 0 && (
+                          <span style={{ fontSize: '0.64rem', color: '#34d399', background: 'rgba(16, 185, 129, 0.14)', border: '1px solid rgba(52, 211, 153, 0.45)', borderRadius: '999px', padding: '0.1rem 0.45rem' }}>
+                            ● LIVE ({vc.liveUsers})
+                          </span>
+                        )}
+                      </span>
                       <span style={{ color: 'var(--cosmic-gold-bright)', fontWeight: 700 }}>
                         {formatDuration(vc.seconds)} <span style={{ color: 'var(--cosmic-text-muted)', fontWeight: 400 }}>({share}% • {vc.sessions} sesi)</span>
                       </span>
@@ -638,6 +766,54 @@ export default function RealtimeAnalyticsPanel() {
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {analyticsSummary.recentVoiceHistory.length > 0 && (
+            <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid var(--cosmic-border-dim)' }}>
+              <div className="font-mono" style={{ fontSize: '0.68rem', color: 'var(--cosmic-text-dim)', letterSpacing: '0.08em', marginBottom: '0.65rem' }}>
+                RIWAYAT VOICE CHANNEL TERBARU
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                {analyticsSummary.recentVoiceHistory.map((item) => {
+                  const timeStr = new Date(item.lastVoiceAt).toLocaleString('id-ID', {
+                    day: '2-digit',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  });
+                  return (
+                    <div
+                      key={`${item.userId}-${item.channelName}`}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '0.6rem',
+                        padding: '0.5rem 0.7rem',
+                        borderRadius: 'var(--radius-md)',
+                        background: 'rgba(8, 16, 40, 0.65)',
+                        border: '1px solid rgba(148, 163, 184, 0.14)',
+                        flexWrap: 'wrap'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0 }}>
+                        <img
+                          src={item.avatarUrl}
+                          alt={item.displayName}
+                          style={{ width: '24px', height: '24px', borderRadius: '50%', objectFit: 'cover' }}
+                        />
+                        <div className="font-mono" style={{ fontSize: '0.72rem', color: '#e2e8f0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <strong style={{ color: '#fff' }}>{item.displayName}</strong> → <span style={{ color: 'var(--cosmic-gold-bright)' }}>🔊 {item.channelName}</span>
+                        </div>
+                      </div>
+                      <div className="font-mono" style={{ fontSize: '0.68rem', color: item.inVoiceNow ? '#34d399' : 'var(--cosmic-text-muted)' }}>
+                        {item.inVoiceNow ? '● Sedang di VC' : `${formatDuration(item.channelSeconds)} • ${timeStr}`}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>

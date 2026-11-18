@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useCosmicData } from '../context/CosmicDataContext';
 import { useAuth } from '../context/AuthContext';
+import { isExcludedVoiceChannel } from '../utils/voiceFilters';
 import {
   Trophy,
   MessageSquare,
@@ -81,16 +82,25 @@ export default function LeaderboardPage() {
         });
       }
 
-      let favVoice = m.lastVoiceChannel || '-';
+      let favVoice =
+        m.lastVoiceChannel && !isExcludedVoiceChannel(null, m.lastVoiceChannel)
+          ? m.lastVoiceChannel
+          : '-';
       let maxV = 0;
       if (m.voiceByChannel) {
-        Object.values(m.voiceByChannel).forEach((ch) => {
+        Object.entries(m.voiceByChannel).forEach(([cid, ch]) => {
+          if (!ch || typeof ch !== 'object') return;
+          if (isExcludedVoiceChannel(cid, ch.name)) return;
           if ((ch.seconds || 0) > maxV) {
             maxV = ch.seconds;
             favVoice = ch.name || favVoice;
           }
         });
       }
+
+      const validLiveVoice =
+        Boolean(m.inVoiceNow && m.currentVoiceChannel) &&
+        !isExcludedVoiceChannel(m.currentVoiceChannelId, m.currentVoiceChannel);
 
       const combinedScore = messages + Math.floor(voiceSeconds / 60) * 2;
 
@@ -105,8 +115,8 @@ export default function LeaderboardPage() {
         voiceSessions: Number(m.voiceSessions || 0),
         favText,
         favVoice,
-        inVoiceNow: Boolean(m.inVoiceNow),
-        currentVoiceChannel: m.currentVoiceChannel || null
+        inVoiceNow: validLiveVoice,
+        currentVoiceChannel: validLiveVoice ? m.currentVoiceChannel : null
       };
     });
 

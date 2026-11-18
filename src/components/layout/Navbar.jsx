@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCosmicData } from '../../context/CosmicDataContext';
+import { isExcludedVoiceChannel } from '../../utils/voiceFilters';
 import DiscordLoginModal from '../common/DiscordLoginModal';
 
 function DiscordLogo({ size = 16 }) {
@@ -146,7 +147,11 @@ export default function Navbar() {
 
   const userTotalChat = myActivity?.totalMessages || 0;
   const userTotalVoiceSecs = myActivity?.totalVoiceSeconds || 0;
-  const isJoinedVoice = Boolean(myActivity?.inVoiceNow && myActivity?.currentVoiceChannel);
+  const isJoinedVoice = Boolean(
+    myActivity?.inVoiceNow &&
+      myActivity?.currentVoiceChannel &&
+      !isExcludedVoiceChannel(myActivity?.currentVoiceChannelId, myActivity?.currentVoiceChannel)
+  );
 
   return (
     <nav className="astral-nav">

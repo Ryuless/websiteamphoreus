@@ -11,6 +11,84 @@ import { db } from "../firebase.js";
 // In-memory active voice sessions: Map<userId, { userId, username, displayName, avatarUrl, guildId, channelId, channelName, joinedAt, lastFlushAt }>
 const activeVoiceSessions = new Map();
 
+// Voice channels excluded from tracking, accumulation, and display:
+// custom voice, afk voice, and admin discussion
+export const EXCLUDED_VOICE_CHANNEL_IDS = new Set([
+  "1519285615890530317", // ╰🔊・⌞customㆍvoice⌝
+  "1518986100108951583", // ┊🔇・⌞afkㆍvoice⌝
+  "1518989716773408860"  // ╰🔒・⌞adminㆍdiscusion⌝
+]);
+
+export function isExcludedVoiceChannel(channelId, channelName = "", guildAfkChannelId = null) {
+  if (guildAfkChannelId && channelId && String(channelId) === String(guildAfkChannelId)) {
+    return true;
+  }
+  if (channelId && EXCLUDED_VOICE_CHANNEL_IDS.has(String(channelId))) {
+    return true;
+  }
+  const normalized = String(channelName || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  if (!normalized) return false;
+  if (normalized.includes("custom voice") || normalized.includes("customvoice")) return true;
+  if (/\bafk\b/.test(normalized)) return true;
+  if (/admin\s*discus+ion/.test(normalized)) return true;
+  return false;
+}
+
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+/**
+ * Normalizes Firestore documents that may contain legacy literal dotted field keys
+ * (e.g. "hourlyMessages.12": 2) alongside real nested maps into clean nested objects.
+ */
+export function unflattenDoc(raw) {
+  if (!raw || typeof raw !== "object") return {};
+  const cloneObj = (obj) => {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return obj;
+    const out = {};
+    for (const [k, v] of Object.entries(obj)) {
+      if (UNSAFE_KEYS.has(k)) continue;
+      out[k] = v && typeof v === "object" && !Array.isArray(v) ? cloneObj(v) : v;
+    }
+    return out;
+  };
+
+  const result = {};
+  const dottedEntries = [];
+
+  for (const [key, value] of Object.entries(raw)) {
+    if (UNSAFE_KEYS.has(key)) continue;
+    if (key.includes(".")) {
+      dottedEntries.push([key, value]);
+    } else {
+      result[key] = value && typeof value === "object" && !Array.isArray(value) ? cloneObj(value) : value;
+    }
+  }
+
+  for (const [dottedKey, value] of dottedEntries) {
+    const parts = dottedKey.split(".").filter((p) => p && !UNSAFE_KEYS.has(p));
+    if (parts.length === 0) continue;
+    let cursor = result;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const seg = parts[i];
+      if (!cursor[seg] || typeof cursor[seg] !== "object" || Array.isArray(cursor[seg])) {
+        cursor[seg] = {};
+      }
+      cursor = cursor[seg];
+    }
+    const leaf = parts[parts.length - 1];
+    if (typeof value === "number" && typeof cursor[leaf] === "number") {
+      cursor[leaf] += value;
+    } else if (cursor[leaf] === undefined) {
+      cursor[leaf] = value;
+    }
+  }
+
+  return result;
+}
+
 /**
  * Returns current WIB (UTC+7) date key "YYYY-MM-DD" and hour key "HH".
  */
@@ -181,7 +259,8 @@ async function flushVoiceSession(session, { countSession = false, leaving = fals
   try {
     // 1. Daily server voice stats (total + hourly + per voice channel)
     const vcEntry = {
-      name: session.channelName
+      name: session.channelName,
+      lastActiveAt: new Date(now).toISOString()
     };
     if (elapsedSec > 0) vcEntry.seconds = increment(elapsedSec);
     if (countSession) vcEntry.sessions = increment(1);
@@ -212,7 +291,8 @@ async function flushVoiceSession(session, { countSession = false, leaving = fals
 
     // 2. Member voice activity stats + live joined voice channel status
     const memberVcEntry = {
-      name: session.channelName
+      name: session.channelName,
+      lastActiveAt: new Date(now).toISOString()
     };
     if (elapsedSec > 0) memberVcEntry.seconds = increment(elapsedSec);
 
@@ -264,7 +344,9 @@ export async function handleVoiceStateUpdate(oldState, newState) {
   // Ignore mute/deafen state changes within the same channel
   if (oldChannel?.id === newChannel?.id) return;
 
-  const isJoiningValidVoice = Boolean(newChannel && newChannel.id !== newState.guild?.afkChannelId);
+  const isJoiningValidVoice = Boolean(
+    newChannel && !isExcludedVoiceChannel(newChannel.id, newChannel.name, newState.guild?.afkChannelId)
+  );
 
   // Flush & close previous session if leaving or switching
   const existing = activeVoiceSessions.get(userId);
@@ -315,7 +397,7 @@ export function startVoiceAnalyticsTracker(client) {
   for (const guild of client.guilds.cache.values()) {
     guild.voiceStates.cache.forEach((vs) => {
       if (!vs.channel || vs.member?.user?.bot) return;
-      if (vs.channel.id === guild.afkChannelId) return;
+      if (isExcludedVoiceChannel(vs.channel.id, vs.channel.name, guild.afkChannelId)) return;
       const now = Date.now();
       const session = {
         userId: vs.id,
@@ -402,7 +484,7 @@ export async function getServerInsights(period = "daily") {
   const hourlyTotals = {};
 
   snap.docs.forEach((d) => {
-    const data = d.data();
+    const data = unflattenDoc(d.data());
     if (!keySet.has(d.id)) return;
 
     totalMessages += Number(data.messagesCount || 0);
@@ -429,6 +511,8 @@ export async function getServerInsights(period = "daily") {
 
     if (data.voiceByChannel) {
       Object.entries(data.voiceByChannel).forEach(([cid, info]) => {
+        if (!info || typeof info !== "object") return;
+        if (isExcludedVoiceChannel(cid, info.name)) return;
         const prev = voiceChannelTotals.get(cid) || { id: cid, name: info.name || cid, seconds: 0, sessions: 0 };
         prev.seconds += Number(info.seconds || 0);
         prev.sessions += Number(info.sessions || 0);
@@ -495,7 +579,7 @@ export async function getActivityLeaderboards(period = "all", limit = 10) {
 
   const snap = await getDocs(collection(db, "member_activity"));
   const members = snap.docs.map((d) => {
-    const data = d.data();
+    const data = unflattenDoc(d.data());
 
     let periodMessages = Number(data.totalMessages || 0);
     let periodVoiceSeconds = Number(data.totalVoiceSeconds || 0);
@@ -527,11 +611,16 @@ export async function getActivityLeaderboards(period = "all", limit = 10) {
       });
     }
 
-    // Favorite voice channel
-    let favVoiceChannel = data.lastVoiceChannel || "-";
+    // Favorite voice channel (excluding ignored channels)
+    let favVoiceChannel =
+      data.lastVoiceChannel && !isExcludedVoiceChannel(null, data.lastVoiceChannel)
+        ? data.lastVoiceChannel
+        : "-";
     let maxVoice = 0;
     if (data.voiceByChannel) {
-      Object.values(data.voiceByChannel).forEach((ch) => {
+      Object.entries(data.voiceByChannel).forEach(([cid, ch]) => {
+        if (!ch || typeof ch !== "object") return;
+        if (isExcludedVoiceChannel(cid, ch.name)) return;
         if ((ch.seconds || 0) > maxVoice) {
           maxVoice = ch.seconds;
           favVoiceChannel = ch.name || favVoiceChannel;
@@ -540,8 +629,12 @@ export async function getActivityLeaderboards(period = "all", limit = 10) {
     }
 
     const liveSession = activeVoiceSessions.get(d.id);
-    const inVoiceNow = Boolean(liveSession);
-    const currentVoiceChannel = liveSession?.channelName || (data.inVoiceNow ? data.currentVoiceChannel : null);
+    const storedValidVoice =
+      data.inVoiceNow &&
+      data.currentVoiceChannel &&
+      !isExcludedVoiceChannel(data.currentVoiceChannelId, data.currentVoiceChannel);
+    const inVoiceNow = Boolean(liveSession || storedValidVoice);
+    const currentVoiceChannel = liveSession?.channelName || (storedValidVoice ? data.currentVoiceChannel : null);
     const combinedScore = periodMessages + Math.floor(periodVoiceSeconds / 60) * 2;
 
     return {
@@ -615,7 +708,7 @@ export async function getMemberActivity(userId) {
     };
   }
 
-  const data = snap.data();
+  const data = unflattenDoc(snap.data());
   const weekSet = new Set(getLastNDates(7));
   const monthSet = new Set(getLastNDates(30));
 
@@ -650,10 +743,15 @@ export async function getMemberActivity(userId) {
     });
   }
 
-  let favVoiceChannel = data.lastVoiceChannel || "-";
+  let favVoiceChannel =
+    data.lastVoiceChannel && !isExcludedVoiceChannel(null, data.lastVoiceChannel)
+      ? data.lastVoiceChannel
+      : "-";
   let maxVoice = 0;
   if (data.voiceByChannel) {
-    Object.values(data.voiceByChannel).forEach((ch) => {
+    Object.entries(data.voiceByChannel).forEach(([cid, ch]) => {
+      if (!ch || typeof ch !== "object") return;
+      if (isExcludedVoiceChannel(cid, ch.name)) return;
       if ((ch.seconds || 0) > maxVoice) {
         maxVoice = ch.seconds;
         favVoiceChannel = ch.name || favVoiceChannel;
