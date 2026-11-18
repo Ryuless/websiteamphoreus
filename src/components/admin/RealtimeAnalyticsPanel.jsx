@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useCosmicData } from '../../context/CosmicDataContext';
 import {
   isExcludedVoiceChannel,
@@ -8,6 +8,12 @@ import {
 import {
   MessageSquare,
   Mic,
+  MicOff,
+  Headphones,
+  Monitor,
+  Video,
+  Clock,
+  Radio,
   UserPlus,
   UserMinus,
   Users,
@@ -15,7 +21,8 @@ import {
   Hash,
   TrendingUp,
   Award,
-  Activity
+  Activity,
+  ArrowRight
 } from 'lucide-react';
 
 function getWibDateKey(ms) {
@@ -318,10 +325,78 @@ function JoinLeaveBarChart({ data }) {
 
 export default function RealtimeAnalyticsPanel() {
   const { analyticsDaily, memberActivity, discordMetrics } = useCosmicData();
+  const [activeSubTab, setActiveSubTab] = useState('overview'); // 'overview' | 'live_voice'
   const [period, setPeriod] = useState('weekly'); // 'daily' | 'weekly' | 'monthly'
   const [nowMs] = useState(() => new Date().getTime());
+  const [liveNowMs, setLiveNowMs] = useState(() => new Date().getTime());
 
   const daysCount = period === 'monthly' ? 30 : period === 'weekly' ? 7 : 1;
+
+  // Live currently active voice rooms & participants (excluding ignored voice channels)
+  const liveVoiceData = useMemo(() => {
+    const roomsMap = new Map();
+    let totalUsers = 0;
+
+    (memberActivity || []).forEach((m) => {
+      if (!m?.inVoiceNow || !m?.currentVoiceChannel) return;
+      if (isExcludedVoiceChannel(m.currentVoiceChannelId, m.currentVoiceChannel)) return;
+
+      const roomKey = String(m.currentVoiceChannelId || normalizeVoiceChannelKey(m.currentVoiceChannel));
+      const room = roomsMap.get(roomKey) || {
+        id: roomKey,
+        name: m.currentVoiceChannel,
+        members: [],
+        earliestJoinMs: null
+      };
+
+      const joinIso = m.voiceJoinedAt || m.lastVoiceAt || m.updatedAt || null;
+      const joinMs = joinIso ? Date.parse(joinIso) : NaN;
+      const validJoinMs = Number.isFinite(joinMs) ? joinMs : null;
+
+      if (validJoinMs && (!room.earliestJoinMs || validJoinMs < room.earliestJoinMs)) {
+        room.earliestJoinMs = validJoinMs;
+      }
+
+      room.members.push({
+        userId: m.userId || m.id,
+        username: m.username || m.id,
+        displayName: m.displayName || m.username || m.id,
+        avatarUrl: m.avatarUrl || 'https://cdn.discordapp.com/embed/avatars/0.png',
+        joinedAtMs: validJoinMs,
+        joinedAtIso: joinIso,
+        voiceMuted: Boolean(m.voiceMuted),
+        voiceDeafened: Boolean(m.voiceDeafened),
+        voiceStreaming: Boolean(m.voiceStreaming),
+        voiceVideo: Boolean(m.voiceVideo),
+        totalVoiceSeconds: Number(m.totalVoiceSeconds || 0)
+      });
+
+      totalUsers += 1;
+      roomsMap.set(roomKey, room);
+    });
+
+    const rooms = Array.from(roomsMap.values())
+      .map((r) => ({
+        ...r,
+        members: [...r.members].sort((a, b) => (a.joinedAtMs || 0) - (b.joinedAtMs || 0))
+      }))
+      .sort((a, b) => b.members.length - a.members.length);
+
+    return {
+      rooms,
+      totalRooms: rooms.length,
+      totalUsers
+    };
+  }, [memberActivity]);
+
+  // Tick every 1 second while there are live voice users so active VC timers run realtime
+  useEffect(() => {
+    if (liveVoiceData.totalUsers === 0) return undefined;
+    const timer = setInterval(() => {
+      setLiveNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [liveVoiceData.totalUsers]);
 
   const analyticsSummary = useMemo(() => {
     const channelParentMap = new Map();
@@ -604,36 +679,340 @@ export default function RealtimeAnalyticsPanel() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-      {/* Header & Period Filter */}
+      {/* Header & Sub-Menu Navigation */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <span className="cosmic-subtitle">✦ REALTIME DISCORD SERVER INSIGHTS</span>
-          <h2 className="cosmic-section-title">ANALITIK, GRAFIK & LEADERBOARD AKTIVITAS</h2>
+          <h2 className="cosmic-section-title">ANALITIK, GRAFIK &amp; LEADERBOARD AKTIVITAS</h2>
           <div className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-text-dim)', marginTop: '0.35rem' }}>
-            Rentang Periode: <strong style={{ color: 'var(--cosmic-cyan-bright)' }}>{analyticsSummary.dateRange}</strong> • Sinkronisasi Realtime Firestore
+            {activeSubTab === 'live_voice' ? (
+              <>
+                Monitor Realtime Voice Channel Aktif •{' '}
+                <strong style={{ color: liveVoiceData.totalUsers > 0 ? '#34d399' : 'var(--cosmic-text-muted)' }}>
+                  {liveVoiceData.totalRooms} Channel Menyala ({liveVoiceData.totalUsers} Member)
+                </strong>
+              </>
+            ) : (
+              <>
+                Rentang Periode: <strong style={{ color: 'var(--cosmic-cyan-bright)' }}>{analyticsSummary.dateRange}</strong> • Sinkronisasi Realtime Firestore
+              </>
+            )}
           </div>
         </div>
 
-        <div className="cosmic-tab-bar" style={{ padding: '0.3rem' }}>
-          {[
-            { id: 'daily', label: 'Harian (Hari Ini)' },
-            { id: 'weekly', label: 'Mingguan (7 Hari)' },
-            { id: 'monthly', label: 'Bulanan (30 Hari)' }
-          ].map((opt) => (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+          {/* Sub-Menu Tabs: Overview & Grafik vs Voice Chat Live */}
+          <div className="cosmic-tab-bar" style={{ padding: '0.3rem' }}>
             <button
-              key={opt.id}
               type="button"
-              onClick={() => setPeriod(opt.id)}
-              className={`cosmic-tab-item ${period === opt.id ? 'active' : ''}`}
-              style={{ padding: '0.45rem 0.95rem', fontSize: '0.76rem' }}
+              onClick={() => setActiveSubTab('overview')}
+              className={`cosmic-tab-item ${activeSubTab === 'overview' ? 'active' : ''}`}
+              style={{ padding: '0.45rem 0.95rem', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
             >
-              {opt.label}
+              <TrendingUp size={14} />
+              <span>Overview &amp; Grafik</span>
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('live_voice')}
+              className={`cosmic-tab-item ${activeSubTab === 'live_voice' ? 'active' : ''}`}
+              style={{ padding: '0.45rem 0.95rem', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
+            >
+              <Radio size={14} color={liveVoiceData.totalUsers > 0 ? '#34d399' : undefined} />
+              <span>Voice Chat Live</span>
+              <span
+                className="font-mono"
+                style={{
+                  fontSize: '0.64rem',
+                  fontWeight: 800,
+                  padding: '0.1rem 0.45rem',
+                  borderRadius: '999px',
+                  background: liveVoiceData.totalUsers > 0 ? 'rgba(16, 185, 129, 0.2)' : 'rgba(148, 163, 184, 0.14)',
+                  color: liveVoiceData.totalUsers > 0 ? '#34d399' : 'var(--cosmic-text-muted)',
+                  border: liveVoiceData.totalUsers > 0 ? '1px solid rgba(52, 211, 153, 0.5)' : '1px solid rgba(148, 163, 184, 0.2)'
+                }}
+              >
+                {liveVoiceData.totalUsers > 0 ? `${liveVoiceData.totalRooms} VC • ${liveVoiceData.totalUsers}` : '0'}
+              </span>
+            </button>
+          </div>
+
+          {activeSubTab === 'overview' && (
+            <div className="cosmic-tab-bar" style={{ padding: '0.3rem' }}>
+              {[
+                { id: 'daily', label: 'Harian (Hari Ini)' },
+                { id: 'weekly', label: 'Mingguan (7 Hari)' },
+                { id: 'monthly', label: 'Bulanan (30 Hari)' }
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setPeriod(opt.id)}
+                  className={`cosmic-tab-item ${period === opt.id ? 'active' : ''}`}
+                  style={{ padding: '0.45rem 0.95rem', fontSize: '0.76rem' }}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* 4 Realtime Summary KPI Pods */}
+      {/* ================================================================== */}
+      {/* SUB-MENU: VOICE CHAT YANG SEDANG MENYALA / DIGUNAKAN (LIVE)        */}
+      {/* ================================================================== */}
+      {activeSubTab === 'live_voice' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
+          {/* Live Voice Summary Strip */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem' }}>
+            <div className="astral-frame" style={{ padding: '1.35rem', borderColor: liveVoiceData.totalRooms > 0 ? 'rgba(52, 211, 153, 0.45)' : undefined }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                <span className="font-mono" style={{ fontSize: '0.7rem', color: 'var(--cosmic-text-dim)' }}>VOICE CHANNEL MENYALA</span>
+                <Radio size={16} color="#34d399" />
+              </div>
+              <div className="font-serif" style={{ fontSize: '2.1rem', color: liveVoiceData.totalRooms > 0 ? '#34d399' : '#fff', fontWeight: 800 }}>
+                {liveVoiceData.totalRooms}
+              </div>
+              <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--cosmic-text-dim)', marginTop: '0.35rem' }}>
+                Saluran voice aktif saat ini
+              </div>
+            </div>
+
+            <div className="astral-frame astral-frame-gold" style={{ padding: '1.35rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                <span className="font-mono" style={{ fontSize: '0.7rem', color: 'var(--cosmic-text-dim)' }}>MEMBER DI VOICE SEKARANG</span>
+                <Users size={16} color="var(--cosmic-gold-bright)" />
+              </div>
+              <div className="font-serif" style={{ fontSize: '2.1rem', color: 'var(--cosmic-gold-bright)', fontWeight: 800 }}>
+                {liveVoiceData.totalUsers}
+              </div>
+              <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--cosmic-gold)', marginTop: '0.35rem' }}>
+                Terhubung secara langsung di Discord
+              </div>
+            </div>
+
+            <div className="astral-frame" style={{ padding: '1.35rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                <span className="font-mono" style={{ fontSize: '0.7rem', color: 'var(--cosmic-text-dim)' }}>STATUS RADAR VOICE</span>
+                <Volume2 size={16} color="var(--cosmic-cyan-bright)" />
+              </div>
+              <div className="font-mono" style={{ fontSize: '0.95rem', color: liveVoiceData.totalUsers > 0 ? '#34d399' : 'var(--cosmic-cyan-bright)', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.45rem' }}>
+                <span className="telemetry-pulse" />
+                <span>{liveVoiceData.totalUsers > 0 ? 'AKTIF • LIVE STREAMING DATA' : 'STANDBY • MENUNGGU AKTIVITAS'}</span>
+              </div>
+              <div className="font-mono" style={{ fontSize: '0.68rem', color: 'var(--cosmic-text-muted)', marginTop: '0.45rem' }}>
+                AFK, Custom Trigger &amp; Admin VC dikecualikan
+              </div>
+            </div>
+          </div>
+
+          {/* Active Voice Room Cards */}
+          {liveVoiceData.rooms.length === 0 ? (
+            <div className="astral-frame" style={{ textAlign: 'center', padding: '4rem 1.5rem' }}>
+              <Volume2 size={42} color="var(--cosmic-text-muted)" style={{ margin: '0 auto 1rem', opacity: 0.7 }} />
+              <h3 className="font-serif" style={{ fontSize: '1.35rem', color: '#fff', fontWeight: 700, marginBottom: '0.55rem' }}>
+                Belum Ada Voice Channel yang Sedang Menyala
+              </h3>
+              <p className="font-mono" style={{ fontSize: '0.8rem', color: 'var(--cosmic-text-dim)', maxWidth: '520px', margin: '0 auto', lineHeight: 1.6 }}>
+                Panel ini terhubung realtime dengan Discord Bot. Begitu ada member masuk ke Voice Channel, kartu room &amp; daftar peserta akan langsung muncul otomatis di sini.
+              </p>
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.5rem' }}>
+              {liveVoiceData.rooms.map((room) => {
+                const roomElapsedSec = room.earliestJoinMs
+                  ? Math.max(0, Math.floor((liveNowMs - room.earliestJoinMs) / 1000))
+                  : 0;
+                return (
+                  <div
+                    key={room.id}
+                    className="astral-frame"
+                    style={{
+                      borderColor: 'rgba(52, 211, 153, 0.45)',
+                      boxShadow: '0 10px 30px rgba(0, 0, 0, 0.45), 0 0 20px rgba(52, 211, 153, 0.08)'
+                    }}
+                  >
+                    {/* Room Header */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem', marginBottom: '1.1rem', paddingBottom: '0.9rem', borderBottom: '1px solid var(--cosmic-border-dim)', flexWrap: 'wrap' }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.35rem' }}>
+                          <span className="telemetry-pulse" />
+                          <span className="font-mono" style={{ fontSize: '0.68rem', color: '#34d399', fontWeight: 800, letterSpacing: '0.08em' }}>
+                            SEDANG DIGUNAKAN • LIVE
+                          </span>
+                        </div>
+                        <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                          <Volume2 size={18} color="#34d399" />
+                          <span>{room.name}</span>
+                        </h3>
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.3rem' }}>
+                        <span
+                          className="celestial-pill"
+                          style={{
+                            fontSize: '0.68rem',
+                            color: '#34d399',
+                            borderColor: 'rgba(52, 211, 153, 0.5)',
+                            background: 'rgba(16, 185, 129, 0.14)'
+                          }}
+                        >
+                          {room.members.length} MEMBER DI VC
+                        </span>
+                        {room.earliestJoinMs && (
+                          <span className="font-mono" style={{ fontSize: '0.68rem', color: 'var(--cosmic-gold-bright)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                            <Clock size={11} />
+                            <span>Aktif {formatDuration(roomElapsedSec)}</span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Participants List */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                      {room.members.map((member) => {
+                        const memberElapsedSec = member.joinedAtMs
+                          ? Math.max(0, Math.floor((liveNowMs - member.joinedAtMs) / 1000))
+                          : 0;
+                        return (
+                          <div
+                            key={member.userId}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '0.75rem',
+                              padding: '0.75rem 0.9rem',
+                              borderRadius: 'var(--radius-lg)',
+                              background: 'rgba(8, 18, 42, 0.78)',
+                              border: '1px solid rgba(52, 211, 153, 0.22)',
+                              flexWrap: 'wrap'
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+                              <div style={{ position: 'relative', flexShrink: 0 }}>
+                                <img
+                                  src={member.avatarUrl}
+                                  alt={member.displayName}
+                                  style={{
+                                    width: '40px',
+                                    height: '40px',
+                                    borderRadius: '50%',
+                                    objectFit: 'cover',
+                                    border: '2px solid #34d399',
+                                    boxShadow: '0 0 12px rgba(52, 211, 153, 0.4)'
+                                  }}
+                                />
+                                <span
+                                  style={{
+                                    position: 'absolute',
+                                    right: 0,
+                                    bottom: 0,
+                                    width: '10px',
+                                    height: '10px',
+                                    borderRadius: '50%',
+                                    background: '#34d399',
+                                    border: '2px solid #08122a'
+                                  }}
+                                />
+                              </div>
+                              <div style={{ minWidth: 0 }}>
+                                <div style={{ color: '#fff', fontWeight: 700, fontSize: '0.92rem' }}>
+                                  {member.displayName}
+                                </div>
+                                <div className="font-mono" style={{ fontSize: '0.68rem', color: 'var(--cosmic-text-dim)' }}>
+                                  @{member.username} • Total VC: {formatDuration(member.totalVoiceSeconds)}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.35rem' }}>
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', justifyContent: 'flex-end' }}>
+                                {member.voiceStreaming && (
+                                  <span className="font-mono" style={{ fontSize: '0.64rem', color: '#f472b6', background: 'rgba(244, 114, 182, 0.15)', border: '1px solid rgba(244, 114, 182, 0.45)', borderRadius: '999px', padding: '0.12rem 0.45rem', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                    <Monitor size={10} /> Live Stream
+                                  </span>
+                                )}
+                                {member.voiceVideo && (
+                                  <span className="font-mono" style={{ fontSize: '0.64rem', color: '#38bdf8', background: 'rgba(56, 189, 248, 0.15)', border: '1px solid rgba(56, 189, 248, 0.45)', borderRadius: '999px', padding: '0.12rem 0.45rem', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                    <Video size={10} /> Cam
+                                  </span>
+                                )}
+                                {member.voiceDeafened ? (
+                                  <span className="font-mono" style={{ fontSize: '0.64rem', color: '#fb7185', background: 'rgba(251, 113, 133, 0.15)', border: '1px solid rgba(251, 113, 133, 0.4)', borderRadius: '999px', padding: '0.12rem 0.45rem', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                    <Headphones size={10} /> Deafened
+                                  </span>
+                                ) : member.voiceMuted ? (
+                                  <span className="font-mono" style={{ fontSize: '0.64rem', color: '#fbbf24', background: 'rgba(251, 191, 36, 0.14)', border: '1px solid rgba(251, 191, 36, 0.4)', borderRadius: '999px', padding: '0.12rem 0.45rem', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                    <MicOff size={10} /> Muted
+                                  </span>
+                                ) : (
+                                  <span className="font-mono" style={{ fontSize: '0.64rem', color: '#34d399', background: 'rgba(16, 185, 129, 0.14)', border: '1px solid rgba(52, 211, 153, 0.4)', borderRadius: '999px', padding: '0.12rem 0.45rem', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                    <Mic size={10} /> Mic Aktif
+                                  </span>
+                                )}
+                              </div>
+                              <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--cosmic-gold-bright)', fontWeight: 700 }}>
+                                ⏱ {formatDuration(memberElapsedSec)}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ================================================================== */}
+      {/* SUB-MENU: OVERVIEW, GRAFIK & LEADERBOARD                           */}
+      {/* ================================================================== */}
+      {activeSubTab === 'overview' && (
+        <>
+          {/* Live Voice Quick Strip (visible whenever at least 1 VC is live) */}
+          {liveVoiceData.totalUsers > 0 && (
+            <div
+              className="astral-frame"
+              style={{
+                padding: '1rem 1.35rem',
+                borderColor: 'rgba(52, 211, 153, 0.45)',
+                background: 'linear-gradient(120deg, rgba(6, 32, 28, 0.85), rgba(10, 18, 42, 0.9))',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '1rem',
+                flexWrap: 'wrap'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+                <span className="telemetry-pulse" />
+                <div>
+                  <div className="font-mono" style={{ fontSize: '0.74rem', color: '#34d399', fontWeight: 800 }}>
+                    VOICE CHAT SEDANG MENYALA ({liveVoiceData.totalRooms} CHANNEL • {liveVoiceData.totalUsers} MEMBER)
+                  </div>
+                  <div className="font-mono" style={{ fontSize: '0.76rem', color: '#e2e8f0', marginTop: '0.2rem' }}>
+                    {liveVoiceData.rooms.map((r) => `🔊 ${r.name} (${r.members.length})`).join('  •  ')}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveSubTab('live_voice')}
+                className="astral-btn astral-btn-cyan astral-btn-pill"
+                style={{ padding: '0.45rem 1rem', fontSize: '0.74rem' }}
+              >
+                <span>LIHAT DETAIL LIVE VC</span>
+                <ArrowRight size={14} />
+              </button>
+            </div>
+          )}
+
+          {/* 4 Realtime Summary KPI Pods */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '1.35rem' }}>
         <div className="astral-frame" style={{ padding: '1.45rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.55rem' }}>
@@ -1008,6 +1387,8 @@ export default function RealtimeAnalyticsPanel() {
           )}
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

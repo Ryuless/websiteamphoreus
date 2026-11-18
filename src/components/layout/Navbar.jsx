@@ -58,12 +58,12 @@ export default function Navbar() {
 
   const navLinks = [
     { to: '/', label: 'Beranda' },
-    { to: '/profile', label: 'Profil Server' },
-    { to: '/staff', label: 'Dewan Staff' },
-    { to: '/events', label: 'Galactic Events' },
+    { to: '/profile', label: 'Profil' },
+    { to: '/staff', label: 'Staff' },
+    { to: '/events', label: 'Events' },
     { to: '/agenda', label: 'Agenda' },
     { to: '/gallery', label: 'Galeri' },
-    { to: '/games', label: 'Game Realms' },
+    { to: '/games', label: 'Games' },
     { to: '/leaderboard', label: 'Leaderboard' },
     { to: '/news', label: 'Warta' }
   ];
@@ -513,7 +513,7 @@ export default function Navbar() {
       </div>
 
       <style>{`
-        @media (max-width: 1024px) {
+        @media (max-width: 1120px) {
           .mobile-toggle-btn {
             display: flex !important;
           }

@@ -381,6 +381,10 @@ async function flushVoiceSession(session, { countSession = false, leaving = fals
       inVoiceNow: !leaving,
       currentVoiceChannel: leaving ? null : session.channelName,
       currentVoiceChannelId: leaving ? null : session.channelId,
+      voiceMuted: leaving ? false : Boolean(session.voiceMuted),
+      voiceDeafened: leaving ? false : Boolean(session.voiceDeafened),
+      voiceStreaming: leaving ? false : Boolean(session.voiceStreaming),
+      voiceVideo: leaving ? false : Boolean(session.voiceVideo),
       lastVoiceAt: new Date(now).toISOString(),
       lastVoiceChannel: session.channelName,
       updatedAt: new Date(now).toISOString()
@@ -414,8 +418,39 @@ export async function handleVoiceStateUpdate(oldState, newState) {
   const oldChannel = oldState.channel;
   const newChannel = newState.channel;
 
-  // Ignore mute/deafen state changes within the same channel
-  if (oldChannel?.id === newChannel?.id) return;
+  // Update live mute/deaf/stream/cam flags when staying in the same valid voice channel
+  if (oldChannel?.id === newChannel?.id) {
+    if (
+      newChannel &&
+      !isExcludedVoiceChannel(newChannel.id, newChannel.name, newState.guild?.afkChannelId)
+    ) {
+      const voiceMuted = Boolean(newState.selfMute || newState.serverMute);
+      const voiceDeafened = Boolean(newState.selfDeaf || newState.serverDeaf);
+      const voiceStreaming = Boolean(newState.streaming);
+      const voiceVideo = Boolean(newState.selfVideo);
+
+      const live = activeVoiceSessions.get(userId);
+      if (live) {
+        live.voiceMuted = voiceMuted;
+        live.voiceDeafened = voiceDeafened;
+        live.voiceStreaming = voiceStreaming;
+        live.voiceVideo = voiceVideo;
+      }
+
+      await setDoc(
+        doc(db, "member_activity", userId),
+        {
+          voiceMuted,
+          voiceDeafened,
+          voiceStreaming,
+          voiceVideo,
+          updatedAt: new Date().toISOString()
+        },
+        { merge: true }
+      ).catch(() => {});
+    }
+    return;
+  }
 
   const isJoiningValidVoice = Boolean(
     newChannel && !isExcludedVoiceChannel(newChannel.id, newChannel.name, newState.guild?.afkChannelId)
@@ -434,13 +469,17 @@ export async function handleVoiceStateUpdate(oldState, newState) {
         inVoiceNow: false,
         currentVoiceChannel: null,
         currentVoiceChannelId: null,
+        voiceMuted: false,
+        voiceDeafened: false,
+        voiceStreaming: false,
+        voiceVideo: false,
         updatedAt: new Date().toISOString()
       },
       { merge: true }
     ).catch(() => {});
   }
 
-  // Start new session if joined a voice channel (excluding AFK channel)
+  // Start new session if joined a voice channel (excluding excluded/AFK channels)
   if (isJoiningValidVoice) {
     const now = Date.now();
     const session = {
@@ -451,6 +490,10 @@ export async function handleVoiceStateUpdate(oldState, newState) {
       guildId: newState.guild.id,
       channelId: newChannel.id,
       channelName: newChannel.name,
+      voiceMuted: Boolean(newState.selfMute || newState.serverMute),
+      voiceDeafened: Boolean(newState.selfDeaf || newState.serverDeaf),
+      voiceStreaming: Boolean(newState.streaming),
+      voiceVideo: Boolean(newState.selfVideo),
       joinedAt: now,
       lastFlushAt: now
     };
@@ -480,6 +523,10 @@ export function startVoiceAnalyticsTracker(client) {
         guildId: guild.id,
         channelId: vs.channel.id,
         channelName: vs.channel.name,
+        voiceMuted: Boolean(vs.selfMute || vs.serverMute),
+        voiceDeafened: Boolean(vs.selfDeaf || vs.serverDeaf),
+        voiceStreaming: Boolean(vs.streaming),
+        voiceVideo: Boolean(vs.selfVideo),
         joinedAt: now,
         lastFlushAt: now
       };
@@ -497,6 +544,10 @@ export function startVoiceAnalyticsTracker(client) {
           inVoiceNow: true,
           currentVoiceChannel: vs.channel.name,
           currentVoiceChannelId: vs.channel.id,
+          voiceMuted: session.voiceMuted,
+          voiceDeafened: session.voiceDeafened,
+          voiceStreaming: session.voiceStreaming,
+          voiceVideo: session.voiceVideo,
           updatedAt: new Date(now).toISOString()
         },
         { merge: true }
