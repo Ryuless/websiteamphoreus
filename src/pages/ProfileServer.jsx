@@ -20,9 +20,9 @@ export default function ProfileServer() {
       {/* Main Narrative Layout */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
-        gap: '2.5rem',
-        marginBottom: '4.5rem'
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
+        gap: '1.75rem',
+        marginBottom: '3.5rem'
       }}>
         {/* Left Column: Origin Story */}
         <div className="astral-frame astral-frame-gold" style={{ display: 'flex', flexDirection: 'column', gap: '1.4rem', borderRadius: 'var(--radius-2xl)' }}>
@@ -167,8 +167,8 @@ export default function ProfileServer() {
 
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-          gap: '1.5rem'
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
+          gap: '1.25rem'
         }}>
           <div style={{
             background: 'linear-gradient(145deg, rgba(30, 24, 10, 0.5) 0%, rgba(8, 14, 32, 0.8) 100%)',

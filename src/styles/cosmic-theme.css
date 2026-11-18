@@ -1432,3 +1432,85 @@ body.celestial-body {
     grid-template-columns: 1fr !important;
   }
 }
+
+/* ==========================================================================
+   USER PROFILE PAGE — MOBILE BROWSER POLISH
+   ========================================================================== */
+
+.user-profile-hero-card {
+  padding: 0 !important;
+}
+
+@media (max-width: 768px) {
+  .user-profile-page {
+    padding: 1.5rem 0.9rem 4rem !important;
+  }
+
+  .user-profile-banner {
+    min-height: 132px !important;
+    padding: 0.75rem 0.85rem !important;
+  }
+
+  .user-profile-banner-editor {
+    padding: 1rem 0.95rem !important;
+  }
+
+  .user-profile-body {
+    padding: 0 1rem 1.25rem !important;
+    margin-top: -42px !important;
+  }
+
+  .user-profile-body.editor-open {
+    margin-top: 1rem !important;
+  }
+
+  .user-profile-avatar {
+    width: 82px !important;
+    height: 82px !important;
+  }
+
+  .user-profile-header-row {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 1rem !important;
+  }
+
+  .user-profile-identity {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 0.75rem !important;
+  }
+
+  .user-profile-actions {
+    width: 100%;
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 0.55rem !important;
+  }
+
+  .user-profile-actions > * {
+    width: 100%;
+    justify-content: center;
+    padding: 0.55rem 0.75rem !important;
+    font-size: 0.72rem !important;
+  }
+
+  .user-profile-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.75rem !important;
+  }
+
+  .user-profile-kpi-grid .astral-frame {
+    padding: 1rem 0.85rem !important;
+  }
+
+  .user-profile-kpi-grid .font-serif {
+    font-size: 1.45rem !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .user-profile-kpi-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

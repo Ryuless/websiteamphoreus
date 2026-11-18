@@ -124,6 +124,8 @@ export async function executeDashboard(ctx) {
     const token = `DASH-${crypto.randomBytes(18).toString("hex")}`;
     const avatarUrl = user.displayAvatarURL({ extension: "png", size: 256 });
     const displayName = member?.displayName || user.globalName || user.username;
+    const joinedAt = member?.joinedAt ? member.joinedAt.toISOString() : null;
+    const accountCreatedAt = user.createdAt ? user.createdAt.toISOString() : null;
 
     const verifiedUser = {
       id: user.id,
@@ -132,6 +134,8 @@ export async function executeDashboard(ctx) {
       globalName: user.globalName || user.username,
       displayName,
       avatarUrl,
+      joinedAt,
+      accountCreatedAt,
       isServerMember: Boolean(guild),
       serverName: guild?.name || "Amphoreus Universe",
       isStaff: true,

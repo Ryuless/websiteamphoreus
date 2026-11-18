@@ -242,6 +242,8 @@ export async function recordChatMessage(message) {
 
     // 2. Update member activity document (nested objects for setDoc merge)
     const memberRef = doc(db, "member_activity", userId);
+    const joinedAt = message.member?.joinedAt ? message.member.joinedAt.toISOString() : null;
+    const accountCreatedAt = message.author?.createdAt ? message.author.createdAt.toISOString() : null;
     await setDoc(
       memberRef,
       {
@@ -250,6 +252,8 @@ export async function recordChatMessage(message) {
         username: message.author.username,
         displayName,
         avatarUrl,
+        ...(joinedAt ? { joinedAt } : {}),
+        ...(accountCreatedAt ? { accountCreatedAt } : {}),
         totalMessages: increment(1),
         dailyMessages: {
           [dateKey]: increment(1)

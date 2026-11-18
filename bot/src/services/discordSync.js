@@ -48,6 +48,7 @@ export async function syncGuildTelemetry(guild, { force = false } = {}) {
     let botActive = 0;
     let staffCount = 0;
     const staffMembers = [];
+    const memberJoinDates = {};
 
     // Process members for metrics and staff extraction
     members.forEach((member) => {
@@ -61,6 +62,9 @@ export async function syncGuildTelemetry(guild, { force = false } = {}) {
       } else {
         humanTotal++;
         if (isActive) humanActive++;
+        if (member.joinedAt) {
+          memberJoinDates[member.id] = member.joinedAt.toISOString();
+        }
 
         const memberRoles = Array.from(member.roles.cache.values());
         const hasStaffRole = memberRoles.some((r) => {
@@ -183,6 +187,7 @@ export async function syncGuildTelemetry(guild, { force = false } = {}) {
       staffCount: staffCount,
       channels: channelList,
       roles: roleList,
+      memberJoinDates,
       lastUpdated: new Date().toISOString()
     };
 

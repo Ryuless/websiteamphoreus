@@ -106,6 +106,8 @@ export async function executeLogin(ctx, args = []) {
 
     const avatarUrl = user.displayAvatarURL({ extension: "png", size: 256 });
     const displayName = member?.displayName || user.globalName || user.username;
+    const joinedAt = member?.joinedAt ? member.joinedAt.toISOString() : null;
+    const accountCreatedAt = user.createdAt ? user.createdAt.toISOString() : null;
 
     const verifiedUser = {
       id: user.id,
@@ -114,6 +116,8 @@ export async function executeLogin(ctx, args = []) {
       globalName: user.globalName || user.username,
       displayName,
       avatarUrl,
+      joinedAt,
+      accountCreatedAt,
       isServerMember: Boolean(guild),
       serverName: guild?.name || "Amphoreus Universe",
       isStaff,
@@ -136,6 +140,8 @@ export async function executeLogin(ctx, args = []) {
         username: user.username,
         displayName,
         avatarUrl,
+        ...(joinedAt ? { joinedAt } : {}),
+        ...(accountCreatedAt ? { accountCreatedAt } : {}),
         isServerMember: Boolean(guild),
         isStaff,
         staffTier,

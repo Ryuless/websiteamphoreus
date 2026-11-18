@@ -13,7 +13,8 @@ import {
   Volume2,
   VolumeX,
   Trophy,
-  Crown
+  Crown,
+  User
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCosmicData } from '../../context/CosmicDataContext';
@@ -108,39 +109,67 @@ export default function Navbar() {
     return null;
   }, [discordUser, currentUser]);
 
-  // Realtime activity lookup for logged-in user + #1 Top Active Member
-  const { myActivity, myRank, topActiveMember } = useMemo(() => {
-    const ranked = (memberActivity || [])
-      .map((m) => {
-        const msgs = Number(m.totalMessages || 0);
-        const vSecs = Number(m.totalVoiceSeconds || 0);
-        return {
-          ...m,
-          userId: m.userId || m.id,
-          totalMessages: msgs,
-          totalVoiceSeconds: vSecs,
-          score: msgs + Math.floor(vSecs / 60) * 2
-        };
-      })
-      .sort((a, b) => b.score - a.score);
+  // Realtime activity lookup for logged-in user + all 3 leaderboard ranks + #1 Top Active Member
+  const {
+    myActivity,
+    myRank,
+    myChatRank,
+    myVoiceRank,
+    totalRankedCount,
+    topActiveMember
+  } = useMemo(() => {
+    const normalized = (memberActivity || []).map((m) => {
+      const msgs = Number(m.totalMessages || 0);
+      const vSecs = Number(m.totalVoiceSeconds || 0);
+      return {
+        ...m,
+        userId: m.userId || m.id,
+        totalMessages: msgs,
+        totalVoiceSeconds: vSecs,
+        score: msgs + Math.floor(vSecs / 60) * 2
+      };
+    });
 
-    const topOne = ranked.find((m) => m.score > 0) || null;
+    const rankedCombined = [...normalized]
+      .filter((m) => m.score > 0)
+      .sort((a, b) => b.score - a.score);
+    const rankedChat = [...normalized]
+      .filter((m) => m.totalMessages > 0)
+      .sort((a, b) => b.totalMessages - a.totalMessages);
+    const rankedVoice = [...normalized]
+      .filter((m) => m.totalVoiceSeconds > 0)
+      .sort((a, b) => b.totalVoiceSeconds - a.totalVoiceSeconds);
+
+    const topOne = rankedCombined[0] || null;
 
     if (!activeAccount) {
-      return { myActivity: null, myRank: null, topActiveMember: topOne };
+      return {
+        myActivity: null,
+        myRank: null,
+        myChatRank: null,
+        myVoiceRank: null,
+        totalRankedCount: rankedCombined.length,
+        topActiveMember: topOne
+      };
     }
 
-    const matchIndex = ranked.findIndex(
-      (m) =>
-        (activeAccount.id && String(m.userId) === String(activeAccount.id)) ||
-        (activeAccount.username &&
-          m.username &&
-          m.username.toLowerCase() === activeAccount.username.toLowerCase())
-    );
+    const isMatch = (m) =>
+      (activeAccount.id && String(m.userId) === String(activeAccount.id)) ||
+      (activeAccount.username &&
+        m.username &&
+        m.username.toLowerCase() === activeAccount.username.toLowerCase());
+
+    const foundActivity = normalized.find(isMatch) || null;
+    const combinedIdx = rankedCombined.findIndex(isMatch);
+    const chatIdx = rankedChat.findIndex(isMatch);
+    const voiceIdx = rankedVoice.findIndex(isMatch);
 
     return {
-      myActivity: matchIndex >= 0 ? ranked[matchIndex] : null,
-      myRank: matchIndex >= 0 && ranked[matchIndex].score > 0 ? matchIndex + 1 : null,
+      myActivity: foundActivity,
+      myRank: combinedIdx >= 0 ? combinedIdx + 1 : null,
+      myChatRank: chatIdx >= 0 ? chatIdx + 1 : null,
+      myVoiceRank: voiceIdx >= 0 ? voiceIdx + 1 : null,
+      totalRankedCount: rankedCombined.length,
       topActiveMember: topOne
     };
   }, [memberActivity, activeAccount]);
@@ -198,7 +227,7 @@ export default function Navbar() {
                   <div style={{ minWidth: 0 }}>
                     <div style={{ color: '#fff', fontWeight: 700, fontSize: '0.9rem' }}>{activeAccount.displayName}</div>
                     <div className="font-mono" style={{ color: 'var(--cosmic-text-dim)', fontSize: '0.7rem' }}>
-                      @{activeAccount.username} • 💬 {userTotalChat} • 🎙️ {formatDurationShort(userTotalVoiceSecs)}
+                      @{activeAccount.username} • {myRank ? `Rank #${myRank}` : 'Unranked'} • 💬 {userTotalChat} • 🎙️ {formatDurationShort(userTotalVoiceSecs)}
                     </div>
                   </div>
                 </div>
@@ -207,6 +236,15 @@ export default function Navbar() {
                     🔊 Voice Aktif: {myActivity.currentVoiceChannel}
                   </div>
                 )}
+                <Link
+                  to="/my-profile"
+                  onClick={() => setMobileOpen(false)}
+                  className="astral-btn astral-btn-cyan astral-btn-pill"
+                  style={{ width: '100%', padding: '0.62rem 1rem', fontSize: '0.78rem' }}
+                >
+                  <User size={14} />
+                  <span>BUKA USER PROFILE</span>
+                </Link>
                 {(activeAccount.isStaff || currentUser) && (
                   <Link
                     to="/astral-gate/control/overview"
@@ -283,8 +321,20 @@ export default function Navbar() {
 
               {profileMenuOpen && (
                 <div className="nav-user-dropdown">
-                  {/* Profile Header */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', paddingBottom: '0.85rem', borderBottom: '1px solid var(--cosmic-border-dim)', marginBottom: '0.8rem' }}>
+                  {/* Profile Header (clickable to open User Profile Page) */}
+                  <Link
+                    to="/my-profile"
+                    onClick={() => setProfileMenuOpen(false)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.85rem',
+                      paddingBottom: '0.85rem',
+                      borderBottom: '1px solid var(--cosmic-border-dim)',
+                      marginBottom: '0.8rem',
+                      textDecoration: 'none'
+                    }}
+                  >
                     <img
                       src={activeAccount.avatarUrl}
                       alt={activeAccount.displayName}
@@ -304,7 +354,10 @@ export default function Navbar() {
                         @{activeAccount.username}
                       </div>
                     </div>
-                  </div>
+                    <span className="font-mono" style={{ fontSize: '0.62rem', color: 'var(--cosmic-cyan-bright)', flexShrink: 0 }}>
+                      Profil ↗
+                    </span>
+                  </Link>
 
                   {/* Membership / Staff Badge */}
                   <div style={{ marginBottom: '0.8rem' }}>
@@ -418,6 +471,53 @@ export default function Navbar() {
                     )}
                   </div>
 
+                  {/* My Leaderboard Position Box (Overall / Chat / Voice) */}
+                  <Link
+                    to="/leaderboard"
+                    onClick={() => setProfileMenuOpen(false)}
+                    style={{
+                      display: 'block',
+                      padding: '0.6rem 0.72rem',
+                      borderRadius: 'var(--radius-md)',
+                      marginBottom: '0.65rem',
+                      background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.12) 0%, rgba(10, 18, 42, 0.88) 100%)',
+                      border: '1px solid var(--cosmic-border-mid)',
+                      textDecoration: 'none',
+                      transition: 'all 0.2s ease'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', marginBottom: '0.45rem' }}>
+                      <span className="font-mono" style={{ fontSize: '0.58rem', color: 'var(--cosmic-cyan-bright)', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 700, letterSpacing: '0.04em' }}>
+                        <Trophy size={10} />
+                        <span>POSISI SAYA DI LEADERBOARD</span>
+                      </span>
+                      <span className="font-mono" style={{ fontSize: '0.62rem', color: myRank ? 'var(--cosmic-gold-bright)' : 'var(--cosmic-text-muted)', fontWeight: 700 }}>
+                        {myRank ? `#${myRank} / ${totalRankedCount}` : 'Belum masuk'}
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.4rem' }}>
+                      <div style={{ background: 'rgba(5, 11, 28, 0.75)', borderRadius: 'var(--radius-sm)', padding: '0.32rem 0.4rem', textAlign: 'center', border: '1px solid rgba(56, 189, 248, 0.18)' }}>
+                        <div className="font-mono" style={{ fontSize: '0.54rem', color: 'var(--cosmic-text-muted)' }}>OVERALL</div>
+                        <div className="font-mono" style={{ fontSize: '0.78rem', fontWeight: 800, color: myRank ? '#fff' : 'var(--cosmic-text-muted)' }}>
+                          {myRank ? `#${myRank}` : '-'}
+                        </div>
+                      </div>
+                      <div style={{ background: 'rgba(5, 11, 28, 0.75)', borderRadius: 'var(--radius-sm)', padding: '0.32rem 0.4rem', textAlign: 'center', border: '1px solid rgba(56, 189, 248, 0.18)' }}>
+                        <div className="font-mono" style={{ fontSize: '0.54rem', color: 'var(--cosmic-text-muted)' }}>CHAT</div>
+                        <div className="font-mono" style={{ fontSize: '0.78rem', fontWeight: 800, color: myChatRank ? 'var(--cosmic-cyan-bright)' : 'var(--cosmic-text-muted)' }}>
+                          {myChatRank ? `#${myChatRank}` : '-'}
+                        </div>
+                      </div>
+                      <div style={{ background: 'rgba(5, 11, 28, 0.75)', borderRadius: 'var(--radius-sm)', padding: '0.32rem 0.4rem', textAlign: 'center', border: '1px solid rgba(229, 190, 89, 0.2)' }}>
+                        <div className="font-mono" style={{ fontSize: '0.54rem', color: 'var(--cosmic-text-muted)' }}>VOICE</div>
+                        <div className="font-mono" style={{ fontSize: '0.78rem', fontWeight: 800, color: myVoiceRank ? 'var(--cosmic-gold-bright)' : 'var(--cosmic-text-muted)' }}>
+                          {myVoiceRank ? `#${myVoiceRank}` : '-'}
+                        </div>
+                      </div>
+                    </div>
+                  </Link>
+
                   {/* Top Active Member Highlight + Leaderboard Link */}
                   <Link
                     to="/leaderboard"
@@ -447,11 +547,21 @@ export default function Navbar() {
                     </div>
                     <span className="font-mono" style={{ fontSize: '0.66rem', color: 'var(--cosmic-gold-bright)', display: 'inline-flex', alignItems: 'center', gap: '3px', flexShrink: 0, fontWeight: 700 }}>
                       <Trophy size={11} />
-                      <span>{myRank ? `Kamu #${myRank}` : 'Top ↗'}</span>
+                      <span>Top ↗</span>
                     </span>
                   </Link>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                    <Link
+                      to="/my-profile"
+                      onClick={() => setProfileMenuOpen(false)}
+                      className="astral-btn astral-btn-cyan astral-btn-pill"
+                      style={{ width: '100%', padding: '0.55rem 1rem', fontSize: '0.74rem' }}
+                    >
+                      <User size={14} />
+                      <span>USER PROFILE</span>
+                    </Link>
+
                     {(activeAccount.isStaff || currentUser) && (
                       <Link
                         to="/astral-gate/control/overview"
