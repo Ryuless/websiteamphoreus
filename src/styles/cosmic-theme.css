@@ -1252,8 +1252,12 @@ body.celestial-body {
     border-radius: var(--radius-md) !important;
   }
 
+  .cosmic-footer-spacer {
+    min-height: clamp(5rem, 12vh, 8rem) !important;
+  }
+
   .cosmic-footer {
-    padding: 2.5rem 1rem 2rem !important;
+    padding: 1.25rem 1rem !important;
   }
 
   /* Admin Login Mobile */
@@ -1890,6 +1894,15 @@ body.celestial-body {
   background: rgba(255, 255, 255, 0.98);
   border-color: rgba(2, 132, 199, 0.25);
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+}
+
+/* Transparent Empty Celestial Area Above Copyright Bar */
+.cosmic-footer-spacer {
+  width: 100%;
+  min-height: clamp(8rem, 18vh, 14rem);
+  background: transparent;
+  pointer-events: none;
+  flex-shrink: 0;
 }
 
 /* Footer Light Mode */
