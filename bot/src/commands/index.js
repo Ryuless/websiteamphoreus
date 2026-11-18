@@ -1,3 +1,4 @@
+import { EmbedBuilder } from "discord.js";
 import { executeStats } from "./stats.js";
 import { executeConnect } from "./connect.js";
 import { executeDisconnect } from "./disconnect.js";
@@ -6,21 +7,72 @@ import { executeAnnounce } from "./announce.js";
 import { executePromote } from "./promote.js";
 import { executeSay } from "./say.js";
 import { executeLogin } from "./login.js";
+import { executeDashboard } from "./dashboard.js";
+import { executeInsights } from "./insights.js";
+import { executeTopActivity } from "./topActivity.js";
+import {
+  executeClear,
+  executeSlowmode,
+  executeLock,
+  executeAuditMember
+} from "./adminTools.js";
+import {
+  executeActivityInfo,
+  executeProfile,
+  executeServerInfo,
+  executeAvatar
+} from "./memberCommands.js";
+import { REQUIRED_ADMIN_ROLE_LABEL } from "../utils/adminGuard.js";
 import { CONFIG } from "../config.js";
 
-const HELP_MESSAGE =
-  `✦ **DAFTAR PERINTAH AMPHOREUS SENTINEL BOT** ✦\n\n` +
-  `• \`/login <kode>\`: Verifikasi login akun Discord kamu ke portal website secara instan.\n` +
-  `• \`/connect\`: Hubungkan server Discord ini dengan website (hanya 1x per server).\n` +
-  `• \`/disconnect\`: Putus sambungan server Discord ini dari portal website.\n` +
-  `• \`/reconnect\`: Dapatkan ulang seluruh data (staff, pengumuman 30hr, metrik) tanpa duplikasi.\n` +
-  `• \`/stats\`: Lihat telemetri real-time warga (tanpa bot), bot, dewan staff, dan saluran.\n` +
-  `• \`/announce [saluran] <pesan>\`: Siarkan maklumat ke saluran dan sinkronkan ke website.\n` +
-  `• \`/promote @user <role> [catatan]\`: Umumkan kenaikan pangkat anggota/staff ke Discord & website.\n` +
-  `• \`/say [saluran] <pesan>\`: Kirim pesan atas nama bot di saluran tertentu.\n` +
-  `• \`/ping\`: Periksa latensi gateway bot.\n` +
-  `• \`/help\`: Tampilkan panduan dan daftar perintah ini.\n\n` +
-  `*Website langsung memperbarui seluruh tampilan secara realtime via Firebase Firestore!*`;
+function buildHelpEmbed(guild) {
+  return new EmbedBuilder()
+    .setColor(0xE5BE59)
+    .setAuthor({
+      name: `${guild?.name || "Amphoreus Universe"} // PANDUAN PERINTAH BOT`,
+      iconURL: guild?.iconURL({ extension: "png", size: 128 }) || undefined
+    })
+    .setTitle("✦ DAFTAR PERINTAH AMPHOREUS SENTINEL BOT ✦")
+    .setDescription(
+      `Selamat datang di panduan **Amphoreus Sentinel Bot**.\n` +
+      `⚠️ **Perhatian:** Seluruh perintah di kategori **Khusus Admin** hanya dapat diakses oleh admin yang memiliki role **${REQUIRED_ADMIN_ROLE_LABEL}**.`
+    )
+    .addFields(
+      {
+        name: "🌟 Perintah Member (Dapat Diakses Semua Anggota)",
+        value:
+          `• \`/activity [member]\` — Lihat ringkasan aktivitas chat & voice.\n` +
+          `• \`/profile [member]\` — Lihat profil member (tanggal join, umur akun, role & statistik).\n` +
+          `• \`/serverinfo\` — Lihat informasi umum & statistik server komunitas.\n` +
+          `• \`/avatar [member]\` — Tampilkan foto profil resolusi tinggi.\n` +
+          `• \`/login <kode>\` — Verifikasi login akun Discord kamu ke portal website.\n` +
+          `• \`/ping\` — Periksa latensi gateway bot.\n` +
+          `• \`/help\` — Tampilkan daftar panduan perintah ini.`,
+        inline: false
+      },
+      {
+        name: `👑 Perintah Khusus Admin (Wajib Role "${REQUIRED_ADMIN_ROLE_LABEL}")`,
+        value:
+          `• \`/insights [harian|mingguan|bulanan]\` — Server insights lengkap (chat, join/leave, voice per VC & akumulasi).\n` +
+          `• \`/top-activity [kategori] [periode]\` — Leaderboard detail Most Chat & Most Voice Active Members.\n` +
+          `• \`/dashboard\` — Buka langsung Admin Dashboard website (auto-login privat).\n` +
+          `• \`/audit-member <member>\` — Inspeksi mendalam data, izin, chat & voice suatu member.\n` +
+          `• \`/clear <jumlah> [member]\` — Hapus massal 1–100 pesan di saluran saat ini.\n` +
+          `• \`/slowmode <detik>\` — Atur/nonaktifkan slowmode saluran teks.\n` +
+          `• \`/lock <lock|unlock> [alasan]\` — Kunci atau buka kembali saluran teks.\n` +
+          `• \`/announce <pesan> [saluran]\` — Siarkan maklumat & sinkronkan ke website.\n` +
+          `• \`/promote <member> <role> [catatan]\` — Umumkan kenaikan pangkat ke Discord & website.\n` +
+          `• \`/say <pesan> [saluran]\` — Kirim pesan resmi atas nama bot.\n` +
+          `• \`/stats\` — Lihat telemetri real-time & sinkronisasi website.\n` +
+          `• \`/connect\` | \`/reconnect\` | \`/disconnect\` — Kelola koneksi & sinkronisasi server ke website.`,
+        inline: false
+      }
+    )
+    .setFooter({
+      text: `Seluruh perintah Admin dilindungi role "${REQUIRED_ADMIN_ROLE_LABEL}" • Realtime Firestore Sync`
+    })
+    .setTimestamp();
+}
 
 /**
  * Handles Discord Slash Command interactions (/)
@@ -32,6 +84,35 @@ export async function handleInteraction(interaction) {
 
   try {
     switch (commandName) {
+      // Admin-only commands (guarded by 👑 • GOD)
+      case "insights":
+        await executeInsights(interaction);
+        break;
+
+      case "top-activity":
+        await executeTopActivity(interaction);
+        break;
+
+      case "dashboard":
+        await executeDashboard(interaction);
+        break;
+
+      case "audit-member":
+        await executeAuditMember(interaction);
+        break;
+
+      case "clear":
+        await executeClear(interaction);
+        break;
+
+      case "slowmode":
+        await executeSlowmode(interaction);
+        break;
+
+      case "lock":
+        await executeLock(interaction);
+        break;
+
       case "connect":
         await executeConnect(interaction);
         break;
@@ -60,6 +141,23 @@ export async function handleInteraction(interaction) {
         await executeSay(interaction);
         break;
 
+      // Member-accessible commands
+      case "activity":
+        await executeActivityInfo(interaction);
+        break;
+
+      case "profile":
+        await executeProfile(interaction);
+        break;
+
+      case "serverinfo":
+        await executeServerInfo(interaction);
+        break;
+
+      case "avatar":
+        await executeAvatar(interaction);
+        break;
+
       case "login":
         await executeLogin(interaction);
         break;
@@ -72,7 +170,7 @@ export async function handleInteraction(interaction) {
 
       case "help":
         await interaction.reply({
-          content: HELP_MESSAGE
+          embeds: [buildHelpEmbed(interaction.guild)]
         });
         break;
 
@@ -112,6 +210,42 @@ export async function handleCommand(message) {
 
   try {
     switch (command) {
+      // Admin-only commands
+      case "insights":
+      case "insight":
+        await executeInsights(message, args);
+        break;
+
+      case "top-activity":
+      case "topactivity":
+      case "leaderboard":
+        await executeTopActivity(message, args);
+        break;
+
+      case "dashboard":
+      case "admin":
+      case "panel":
+        await executeDashboard(message);
+        break;
+
+      case "audit-member":
+      case "audit":
+        await executeAuditMember(message);
+        break;
+
+      case "clear":
+      case "purge":
+        await executeClear(message, args);
+        break;
+
+      case "slowmode":
+        await executeSlowmode(message, args);
+        break;
+
+      case "lock":
+        await executeLock(message, args);
+        break;
+
       case "connect":
       case "koneksi":
       case "link":
@@ -151,6 +285,25 @@ export async function handleCommand(message) {
         await executeSay(message, args);
         break;
 
+      // Member commands
+      case "activity":
+      case "aktivitas":
+        await executeActivityInfo(message);
+        break;
+
+      case "profile":
+      case "profil":
+        await executeProfile(message);
+        break;
+
+      case "serverinfo":
+        await executeServerInfo(message);
+        break;
+
+      case "avatar":
+        await executeAvatar(message);
+        break;
+
       case "login":
       case "masuk":
       case "verify":
@@ -163,7 +316,7 @@ export async function handleCommand(message) {
 
       case "help":
       case "bantuan":
-        await message.reply(HELP_MESSAGE);
+        await message.reply({ embeds: [buildHelpEmbed(message.guild)] });
         break;
 
       default:
@@ -171,6 +324,6 @@ export async function handleCommand(message) {
     }
   } catch (err) {
     console.error(`[Command Error: ${prefixUsed}${command}]:`, err);
-    await message.reply(`⚠️ Terjadi kesalahan saat mengeksekusi perintah \`${prefixUsed}${command}\`: ${err.message}`).catch(() => {});
+    await message.reply(`⚠️ Terjadi kesalahan saat mengeksekusi command: ${err.message}`).catch(() => {});
   }
 }

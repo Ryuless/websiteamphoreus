@@ -78,6 +78,8 @@ export function CosmicDataProvider({ children }) {
   const [galleryList, setGalleryList] = useState(() => loadLocal('gallery', []));
   const [gamesList, setGamesList] = useState(() => loadLocal('games', []));
   const [gameFeeds, setGameFeeds] = useState(() => loadLocal('game_feeds', []));
+  const [analyticsDaily, setAnalyticsDaily] = useState(() => loadLocal('analytics_daily', []));
+  const [memberActivity, setMemberActivity] = useState(() => loadLocal('member_activity', []));
   const [newsList, setNewsList] = useState(() => loadLocal('news', []));
   const [botSettings, setBotSettings] = useState(() => loadLocal('bot_settings', {
     welcomeEnabled: true,
@@ -200,6 +202,27 @@ export function CosmicDataProvider({ children }) {
             saveLocal('bot_settings', data);
           }
         }, (err) => console.warn('Bot config listener note:', err))
+      );
+
+      // 10. Realtime Server Insights Daily Analytics
+      const analyticsRef = collection(db, 'analytics_daily');
+      unsubs.push(
+        onSnapshot(analyticsRef, (snap) => {
+          const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          list.sort((a, b) => (a.date || a.id).localeCompare(b.date || b.id));
+          setAnalyticsDaily(list);
+          saveLocal('analytics_daily', list);
+        }, (err) => console.warn('Analytics daily listener note:', err))
+      );
+
+      // 11. Realtime Member Chat & Voice Activity
+      const memberActRef = collection(db, 'member_activity');
+      unsubs.push(
+        onSnapshot(memberActRef, (snap) => {
+          const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          setMemberActivity(list);
+          saveLocal('member_activity', list);
+        }, (err) => console.warn('Member activity listener note:', err))
       );
     } catch (err) {
       console.warn('CosmicDataProvider setup note:', err);
@@ -519,6 +542,8 @@ export function CosmicDataProvider({ children }) {
         saveGame,
         deleteGame,
         gameFeeds,
+        analyticsDaily,
+        memberActivity,
         newsList,
         saveNewsItem,
         deleteNewsItem,

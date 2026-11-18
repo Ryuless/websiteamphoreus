@@ -1,8 +1,9 @@
-import { PermissionFlagsBits } from "discord.js";
+import { requireGodAdmin } from "../utils/adminGuard.js";
 
 export async function executeSay(ctx, args = []) {
+  if (!(await requireGodAdmin(ctx))) return;
+
   const isInteraction = ctx.isChatInputCommand?.() || false;
-  const member = ctx.member;
 
   const reply = async (payload) => {
     if (isInteraction) {
@@ -13,10 +14,6 @@ export async function executeSay(ctx, args = []) {
     }
     return await ctx.reply(payload);
   };
-
-  if (member && !member.permissions.has(PermissionFlagsBits.ManageMessages)) {
-    return reply("❌ Anda tidak memiliki wewenang untuk mengirim pesan atas nama bot.");
-  }
 
   let content = "";
   let targetChannel = null;

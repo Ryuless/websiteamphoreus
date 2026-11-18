@@ -1,7 +1,10 @@
 import { EmbedBuilder } from "discord.js";
 import { syncGuildTelemetry } from "../services/discordSync.js";
+import { requireGodAdmin } from "../utils/adminGuard.js";
 
 export async function executeStats(ctx) {
+  if (!(await requireGodAdmin(ctx))) return;
+
   const guild = ctx.guild;
   const isInteraction = ctx.isChatInputCommand?.() || false;
 

@@ -11,6 +11,7 @@ export const CONFIG = {
   clientId: process.env.CLIENT_ID || "1563855771563991050",
   publicKey: process.env.PUBLIC_KEY || "9c3aa89426d92e93957612f0fc57375aa6b6fcd450fd583841b2beaae451272e",
   prefix: process.env.PREFIX || "/",
+  websiteUrl: (process.env.WEBSITE_URL || "https://websiteamphoreus.vercel.app").replace(/\/$/, ""),
   firebaseConfig: {
     apiKey: "AIzaSyBXC7DeIm7aqgvoseep27DP3kfcZtcEVMs",
     authDomain: "amphoreusuniverse.firebaseapp.com",

@@ -10,6 +10,13 @@ import { startScheduler } from "./services/schedulerService.js";
 import { startActionListener } from "./services/actionListener.js";
 import { syncAnnouncementToWebsite } from "./services/announcementBridge.js";
 import { startGameFeedChannelWatcher, handleGameFeedMessage } from "./services/gameFeedSync.js";
+import {
+  recordChatMessage,
+  recordMemberJoin,
+  recordMemberLeave,
+  handleVoiceStateUpdate,
+  startVoiceAnalyticsTracker
+} from "./services/analyticsService.js";
 import { handleCommand, handleInteraction } from "./commands/index.js";
 import { registerSlashCommands } from "./commands/slashDefinitions.js";
 
@@ -67,7 +74,8 @@ const client = new Client({
     GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.MessageContent,
-    GatewayIntentBits.GuildPresences
+    GatewayIntentBits.GuildPresences,
+    GatewayIntentBits.GuildVoiceStates
   ]
 });
 
@@ -111,6 +119,7 @@ client.once("ready", async () => {
   startScheduler(client);
   startActionListener(client);
   startGameFeedChannelWatcher();
+  startVoiceAnalyticsTracker(client);
 });
 
 // Slash Command Interaction Event
@@ -118,17 +127,24 @@ client.on("interactionCreate", async (interaction) => {
   await handleInteraction(interaction);
 });
 
-// Member Join Event (Greeting & Telemetry)
+// Member Join Event (Greeting, Analytics & Telemetry)
 client.on("guildMemberAdd", async (member) => {
   console.log(`[Member Joined] ${member.user.tag} joined ${member.guild.name}`);
+  await recordMemberJoin(member);
   await handleNewMemberJoin(member);
   await syncGuildTelemetry(member.guild);
 });
 
-// Member Leave Event (Telemetry)
+// Member Leave Event (Analytics & Telemetry)
 client.on("guildMemberRemove", async (member) => {
   console.log(`[Member Left] ${member.user.tag} left ${member.guild.name}`);
+  await recordMemberLeave(member);
   await syncGuildTelemetry(member.guild);
+});
+
+// Voice Channel State Event (Realtime Voice Duration Analytics)
+client.on("voiceStateUpdate", async (oldState, newState) => {
+  await handleVoiceStateUpdate(oldState, newState);
 });
 
 // Member Role / Profile Update Event (Realtime Staff Hierarchy Sync)
@@ -137,8 +153,11 @@ client.on("guildMemberUpdate", async (oldMember, newMember) => {
   await syncGuildTelemetry(newMember.guild);
 });
 
-// Message Event (Commands, Relay, Announcement Sync)
+// Message Event (Commands, Analytics, Relay, Announcement Sync, Game Feeds)
 client.on("messageCreate", async (message) => {
+  // 0. Record realtime chat analytics for Server Insights & Member Activity
+  await recordChatMessage(message);
+
   // 1. Process bot commands
   await handleCommand(message);
 

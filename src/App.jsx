@@ -15,6 +15,7 @@ import GameRealmDetailPage from './pages/GameRealmDetailPage';
 import MinecraftRealmPage from './pages/MinecraftRealmPage';
 import NewsPage from './pages/NewsPage';
 import DiscordCallback from './pages/DiscordCallback';
+import DiscordMagicLogin from './pages/DiscordMagicLogin';
 
 // Admin Pages
 import AdminLogin from './pages/admin/AdminLogin';
@@ -99,8 +100,9 @@ export default function App() {
         <Route path="/admin" element={<Navigate to="/admin/overview" replace />} />
         <Route path="/astral-gate/control" element={<Navigate to="/astral-gate/control/overview" replace />} />
 
-        {/* Discord OAuth2 Callback Route */}
+        {/* Discord OAuth2 & /dashboard Magic Login Routes */}
         <Route path="/auth/discord/callback" element={<DiscordCallback />} />
+        <Route path="/auth/discord/magic" element={<DiscordMagicLogin />} />
 
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />

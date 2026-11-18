@@ -1,30 +1,133 @@
-import { SlashCommandBuilder, PermissionFlagsBits, REST, Routes } from "discord.js";
+import { SlashCommandBuilder, REST, Routes } from "discord.js";
 import { CONFIG } from "../config.js";
 
 export const slashCommands = [
+  // ======================== ADMIN COMMANDS (Role: 👑 • GOD) ========================
+  new SlashCommandBuilder()
+    .setName("insights")
+    .setDescription("[Admin 👑 • GOD] Server Insights lengkap (chat, join/leave, durasi voice per VC & total)")
+    .addStringOption((opt) =>
+      opt
+        .setName("periode")
+        .setDescription("Rentang waktu analisis server")
+        .setRequired(false)
+        .addChoices(
+          { name: "Harian (Hari Ini)", value: "daily" },
+          { name: "Mingguan (7 Hari Terakhir)", value: "weekly" },
+          { name: "Bulanan (30 Hari Terakhir)", value: "monthly" }
+        )
+    ),
+
+  new SlashCommandBuilder()
+    .setName("top-activity")
+    .setDescription("[Admin 👑 • GOD] Most Chat & Most Voice Active Members secara detail")
+    .addStringOption((opt) =>
+      opt
+        .setName("kategori")
+        .setDescription("Pilih kategori leaderboard")
+        .setRequired(false)
+        .addChoices(
+          { name: "Semua (Chat & Voice)", value: "all" },
+          { name: "Most Chat Active", value: "chat" },
+          { name: "Most Voice Active", value: "voice" }
+        )
+    )
+    .addStringOption((opt) =>
+      opt
+        .setName("periode")
+        .setDescription("Periode perhitungan aktivitas")
+        .setRequired(false)
+        .addChoices(
+          { name: "Sepanjang Waktu (All-Time)", value: "all" },
+          { name: "Harian (Hari Ini)", value: "daily" },
+          { name: "Mingguan (7 Hari Terakhir)", value: "weekly" },
+          { name: "Bulanan (30 Hari Terakhir)", value: "monthly" }
+        )
+    ),
+
+  new SlashCommandBuilder()
+    .setName("dashboard")
+    .setDescription("[Admin 👑 • GOD] Buka langsung Admin Dashboard Website dengan auto-login"),
+
+  new SlashCommandBuilder()
+    .setName("audit-member")
+    .setDescription("[Admin 👑 • GOD] Inspeksi mendalam profil, role, chat & voice suatu member")
+    .addUserOption((opt) =>
+      opt
+        .setName("member")
+        .setDescription("Member yang ingin diinspeksi")
+        .setRequired(true)
+    ),
+
+  new SlashCommandBuilder()
+    .setName("clear")
+    .setDescription("[Admin 👑 • GOD] Hapus massal 1-100 pesan di saluran saat ini")
+    .addIntegerOption((opt) =>
+      opt
+        .setName("jumlah")
+        .setDescription("Jumlah pesan yang dihapus (1 - 100)")
+        .setMinValue(1)
+        .setMaxValue(100)
+        .setRequired(true)
+    )
+    .addUserOption((opt) =>
+      opt
+        .setName("member")
+        .setDescription("Filter hapus pesan milik member tertentu (opsional)")
+        .setRequired(false)
+    ),
+
+  new SlashCommandBuilder()
+    .setName("slowmode")
+    .setDescription("[Admin 👑 • GOD] Atur atau matikan slowmode pada saluran saat ini")
+    .addIntegerOption((opt) =>
+      opt
+        .setName("detik")
+        .setDescription("Jeda dalam detik (0 = nonaktif, maks 21600)")
+        .setMinValue(0)
+        .setMaxValue(21600)
+        .setRequired(true)
+    ),
+
+  new SlashCommandBuilder()
+    .setName("lock")
+    .setDescription("[Admin 👑 • GOD] Kunci atau buka kembali saluran teks untuk @everyone")
+    .addStringOption((opt) =>
+      opt
+        .setName("aksi")
+        .setDescription("Pilih kunci atau buka saluran")
+        .setRequired(true)
+        .addChoices(
+          { name: "🔒 Kunci Saluran", value: "lock" },
+          { name: "🔓 Buka Saluran", value: "unlock" }
+        )
+    )
+    .addStringOption((opt) =>
+      opt
+        .setName("alasan")
+        .setDescription("Alasan penguncian/pembukaan saluran (opsional)")
+        .setRequired(false)
+    ),
+
   new SlashCommandBuilder()
     .setName("connect")
-    .setDescription("Hubungkan server Discord ini dengan website Amphoreus Universe (hanya 1x)")
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+    .setDescription("[Admin 👑 • GOD] Hubungkan server Discord ini dengan website (hanya 1x)"),
 
   new SlashCommandBuilder()
     .setName("disconnect")
-    .setDescription("Putus sambungan server Discord ini dari portal website Amphoreus Universe")
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+    .setDescription("[Admin 👑 • GOD] Putus sambungan server Discord ini dari portal website"),
 
   new SlashCommandBuilder()
     .setName("reconnect")
-    .setDescription("Dapatkan ulang seluruh data (staff, pengumuman 30hr, metrik) tanpa duplikasi")
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+    .setDescription("[Admin 👑 • GOD] Sinkronkan ulang seluruh data website tanpa duplikasi"),
 
   new SlashCommandBuilder()
     .setName("stats")
-    .setDescription("Lihat telemetri real-time warga, bot, dewan staff, dan status sinkronisasi website"),
+    .setDescription("[Admin 👑 • GOD] Lihat telemetri real-time warga, bot, dewan staff & website"),
 
   new SlashCommandBuilder()
     .setName("announce")
-    .setDescription("Siarkan maklumat ke Discord dan sinkronkan otomatis ke website")
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .setDescription("[Admin 👑 • GOD] Siarkan maklumat ke Discord dan sinkronkan ke website")
     .addStringOption((opt) =>
       opt
         .setName("pesan")
@@ -40,8 +143,7 @@ export const slashCommands = [
 
   new SlashCommandBuilder()
     .setName("promote")
-    .setDescription("Umumkan kenaikan pangkat anggota/staff ke Discord & website")
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
+    .setDescription("[Admin 👑 • GOD] Umumkan kenaikan pangkat anggota/staff ke Discord & website")
     .addUserOption((opt) =>
       opt
         .setName("member")
@@ -63,8 +165,7 @@ export const slashCommands = [
 
   new SlashCommandBuilder()
     .setName("say")
-    .setDescription("Kirim pesan resmi atas nama bot ke saluran tertentu")
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
+    .setDescription("[Admin 👑 • GOD] Kirim pesan resmi atas nama bot ke saluran tertentu")
     .addStringOption((opt) =>
       opt
         .setName("pesan")
@@ -75,6 +176,41 @@ export const slashCommands = [
       opt
         .setName("saluran")
         .setDescription("Saluran tujuan (opsional)")
+        .setRequired(false)
+    ),
+
+  // ======================== MEMBER COMMANDS (PUBLIC) ========================
+  new SlashCommandBuilder()
+    .setName("activity")
+    .setDescription("Lihat ringkasan aktivitas chat dan voice kamu atau member lain")
+    .addUserOption((opt) =>
+      opt
+        .setName("member")
+        .setDescription("Member yang ingin dilihat aktivitasnya (opsional)")
+        .setRequired(false)
+    ),
+
+  new SlashCommandBuilder()
+    .setName("profile")
+    .setDescription("Lihat kartu profil member (tanggal join, umur akun, role & aktivitas)")
+    .addUserOption((opt) =>
+      opt
+        .setName("member")
+        .setDescription("Member yang ingin dilihat profilnya (opsional)")
+        .setRequired(false)
+    ),
+
+  new SlashCommandBuilder()
+    .setName("serverinfo")
+    .setDescription("Lihat informasi umum dan statistik komunitas Amphoreus Universe"),
+
+  new SlashCommandBuilder()
+    .setName("avatar")
+    .setDescription("Tampilkan foto profil resolusi tinggi kamu atau member lain")
+    .addUserOption((opt) =>
+      opt
+        .setName("member")
+        .setDescription("Member yang ingin dilihat avatarnya (opsional)")
         .setRequired(false)
     ),
 
@@ -94,7 +230,7 @@ export const slashCommands = [
 
   new SlashCommandBuilder()
     .setName("help")
-    .setDescription("Tampilkan panduan dan daftar lengkap perintah Amphoreus Sentinel Bot")
+    .setDescription("Tampilkan panduan lengkap perintah Member & Admin Amphoreus Sentinel Bot")
 ];
 
 /**

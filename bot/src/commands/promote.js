@@ -1,11 +1,13 @@
-import { EmbedBuilder, PermissionFlagsBits } from "discord.js";
+import { EmbedBuilder } from "discord.js";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { db } from "../firebase.js";
+import { requireGodAdmin } from "../utils/adminGuard.js";
 
 export async function executePromote(ctx, args = []) {
+  if (!(await requireGodAdmin(ctx))) return;
+
   const isInteraction = ctx.isChatInputCommand?.() || false;
   const user = isInteraction ? ctx.user : ctx.author;
-  const member = ctx.member;
 
   const reply = async (payload) => {
     if (isInteraction) {
@@ -16,10 +18,6 @@ export async function executePromote(ctx, args = []) {
     }
     return await ctx.reply(payload);
   };
-
-  if (member && !member.permissions.has(PermissionFlagsBits.ManageRoles)) {
-    return reply("❌ Anda tidak memiliki wewenang dewan untuk menaikkan pangkat anggota.");
-  }
 
   let targetUser = null;
   let targetMember = null;

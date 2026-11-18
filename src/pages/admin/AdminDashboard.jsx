@@ -3,8 +3,10 @@ import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useCosmicData } from '../../context/CosmicDataContext';
 import CosmicModal from '../../components/common/CosmicModal';
+import RealtimeAnalyticsPanel from '../../components/admin/RealtimeAnalyticsPanel';
 import {
   LayoutDashboard,
+  BarChart3,
   Layers,
   Calendar,
   Clock,
@@ -65,6 +67,7 @@ export default function AdminDashboard() {
 
   const tabList = [
     { id: 'overview', label: 'Ringkasan & Metrik', icon: LayoutDashboard },
+    { id: 'analytics', label: 'Analitik & Grafik', icon: BarChart3 },
     { id: 'carousel', label: 'Kurator Carousel', icon: Layers },
     { id: 'events', label: 'Kelola Acara', icon: Calendar },
     { id: 'agenda', label: 'Kelola Agenda', icon: Clock },
@@ -486,6 +489,14 @@ export default function AdminDashboard() {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
                 <button
                   type="button"
+                  onClick={() => handleTabChange('analytics')}
+                  className="astral-btn astral-btn-pill"
+                >
+                  <BarChart3 size={14} />
+                  <span>Buka Grafik & Server Insights</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => handleTabChange('carousel')}
                   className="astral-btn astral-btn-gold astral-btn-pill"
                 >
@@ -520,6 +531,11 @@ export default function AdminDashboard() {
             </div>
           </div>
         )}
+
+        {/* ================================================================== */}
+        {/* TAB 1B: REALTIME SERVER INSIGHTS & ANALYTICS CHARTS                */}
+        {/* ================================================================== */}
+        {activeTab === 'analytics' && <RealtimeAnalyticsPanel />}
 
         {/* ================================================================== */}
         {/* TAB 2: CAROUSEL CURATOR                                            */}

@@ -2,6 +2,7 @@ import { EmbedBuilder } from "discord.js";
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "../firebase.js";
 import { syncGuildTelemetry } from "../services/discordSync.js";
+import { requireGodAdmin } from "../utils/adminGuard.js";
 
 /**
  * Re-fetches and synchronizes all server data, telemetry, staff roster, announcements (last 30 days),
@@ -10,6 +11,8 @@ import { syncGuildTelemetry } from "../services/discordSync.js";
  * Supports both Discord Slash Command (/) and text command.
  */
 export async function executeReconnect(ctx, args = []) {
+  if (!(await requireGodAdmin(ctx))) return;
+
   const guild = ctx.guild;
   const isInteraction = ctx.isChatInputCommand?.() || false;
   const user = isInteraction ? ctx.user : ctx.author;

@@ -1,11 +1,13 @@
-import { EmbedBuilder, PermissionFlagsBits } from "discord.js";
+import { EmbedBuilder } from "discord.js";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebase.js";
+import { requireGodAdmin } from "../utils/adminGuard.js";
 
 export async function executeAnnounce(ctx, args = []) {
+  if (!(await requireGodAdmin(ctx))) return;
+
   const isInteraction = ctx.isChatInputCommand?.() || false;
   const user = isInteraction ? ctx.user : ctx.author;
-  const member = ctx.member;
 
   const reply = async (payload) => {
     if (isInteraction) {
@@ -16,11 +18,6 @@ export async function executeAnnounce(ctx, args = []) {
     }
     return await ctx.reply(payload);
   };
-
-  // Check permission
-  if (member && !member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-    return reply("❌ Anda tidak memiliki otoritas dewan untuk mempublikasikan maklumat.");
-  }
 
   let content = "";
   let targetChannel = null;

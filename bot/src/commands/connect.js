@@ -2,6 +2,7 @@ import { EmbedBuilder } from "discord.js";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "../firebase.js";
 import { syncGuildTelemetry } from "../services/discordSync.js";
+import { requireGodAdmin } from "../utils/adminGuard.js";
 
 /**
  * Connects the current Discord server to the Amphoreus Universe website in realtime.
@@ -9,6 +10,8 @@ import { syncGuildTelemetry } from "../services/discordSync.js";
  * Supports both Discord Slash Command (/) and text command.
  */
 export async function executeConnect(ctx, args = []) {
+  if (!(await requireGodAdmin(ctx))) return;
+
   const guild = ctx.guild;
   const isInteraction = ctx.isChatInputCommand?.() || false;
   const user = isInteraction ? ctx.user : ctx.author;

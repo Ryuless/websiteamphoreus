@@ -1,6 +1,7 @@
 import { EmbedBuilder } from "discord.js";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "../firebase.js";
+import { requireGodAdmin } from "../utils/adminGuard.js";
 
 /**
  * Disconnects the current Discord server from the Amphoreus Universe website.
@@ -8,6 +9,8 @@ import { db } from "../firebase.js";
  * Supports both Discord Slash Command (/) and text command.
  */
 export async function executeDisconnect(ctx, args = []) {
+  if (!(await requireGodAdmin(ctx))) return;
+
   const guild = ctx.guild;
   const isInteraction = ctx.isChatInputCommand?.() || false;
   const user = isInteraction ? ctx.user : ctx.author;
