@@ -14,6 +14,7 @@ import OfficialGameNewsPage from './pages/OfficialGameNewsPage';
 import GameRealmDetailPage from './pages/GameRealmDetailPage';
 import MinecraftRealmPage from './pages/MinecraftRealmPage';
 import NewsPage from './pages/NewsPage';
+import LeaderboardPage from './pages/LeaderboardPage';
 import DiscordCallback from './pages/DiscordCallback';
 import DiscordMagicLogin from './pages/DiscordMagicLogin';
 
@@ -69,6 +70,7 @@ export default function App() {
           <Route path="/games/official-news" element={<OfficialGameNewsPage />} />
           <Route path="/games/official-news/:gameId" element={<GameRealmDetailPage />} />
           <Route path="/games/:gameId" element={<GameRealmDetailPage />} />
+          <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/news" element={<NewsPage />} />
 
           {/* Login Gate */}

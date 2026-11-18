@@ -1,7 +1,22 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { NavLink, Link } from 'react-router-dom';
-import { Menu, X, Sparkles, LogOut, ShieldCheck, ChevronDown, CheckCircle2 } from 'lucide-react';
+import {
+  Menu,
+  X,
+  Sparkles,
+  LogOut,
+  ShieldCheck,
+  ChevronDown,
+  CheckCircle2,
+  MessageSquare,
+  Mic,
+  Volume2,
+  VolumeX,
+  Trophy,
+  Crown
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useCosmicData } from '../../context/CosmicDataContext';
 import DiscordLoginModal from '../common/DiscordLoginModal';
 
 function DiscordLogo({ size = 16 }) {
@@ -12,12 +27,23 @@ function DiscordLogo({ size = 16 }) {
   );
 }
 
+function formatDurationShort(totalSeconds = 0) {
+  const secs = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+  if (h > 0) return `${h}j ${m}m`;
+  if (m > 0) return `${m}m ${s}d`;
+  return `${s}d`;
+}
+
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const dropdownRef = useRef(null);
   const { discordUser, currentUser, logoutDiscord, logout } = useAuth();
+  const { memberActivity } = useCosmicData();
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -34,9 +60,10 @@ export default function Navbar() {
     { to: '/profile', label: 'Profil Server' },
     { to: '/staff', label: 'Dewan Staff' },
     { to: '/events', label: 'Galactic Events' },
-    { to: '/agenda', label: 'Agenda Semesta' },
-    { to: '/gallery', label: 'Galeri Astral' },
+    { to: '/agenda', label: 'Agenda' },
+    { to: '/gallery', label: 'Galeri' },
     { to: '/games', label: 'Game Realms' },
+    { to: '/leaderboard', label: 'Leaderboard' },
     { to: '/news', label: 'Warta' }
   ];
 
@@ -60,17 +87,66 @@ export default function Navbar() {
     if (upper === 'PRIMORDIAL') return { color: 'var(--cosmic-gold-bright)', border: 'var(--cosmic-border-gold)', bg: 'rgba(229, 190, 89, 0.16)', label: 'Primordial' };
     if (upper === 'TITAN') return { color: '#fca5a5', border: 'rgba(248, 113, 113, 0.45)', bg: 'rgba(248, 113, 113, 0.16)', label: 'Titan' };
     if (upper === 'OLYMPUS' || upper === 'OLIMPUS' || upper === 'HONORARY') return { color: '#7dd3fc', border: 'rgba(56, 189, 248, 0.45)', bg: 'rgba(56, 189, 248, 0.16)', label: 'Olympus (Guardian)' };
+    if (upper === 'GODLING' || upper === 'TRIAL STAFF') return { color: 'var(--cosmic-emerald)', border: 'rgba(52, 211, 153, 0.45)', bg: 'rgba(52, 211, 153, 0.16)', label: 'Godling (Trial Staff)' };
     return { color: 'var(--cosmic-purple)', border: 'rgba(192, 132, 252, 0.45)', bg: 'rgba(192, 132, 252, 0.16)', label: tier || 'Demigod' };
   };
 
-  const activeAccount = discordUser || (currentUser ? {
-    displayName: currentUser.displayName || 'Administrator',
-    username: currentUser.email || 'admin',
-    avatarUrl: currentUser.avatarUrl || 'https://cdn.discordapp.com/embed/avatars/0.png',
-    isStaff: true,
-    staffTier: currentUser.staffTier || 'Primordial',
-    isServerMember: true
-  } : null);
+  const activeAccount = useMemo(() => {
+    if (discordUser) return discordUser;
+    if (currentUser) {
+      return {
+        id: currentUser.discordId || currentUser.uid,
+        displayName: currentUser.displayName || 'Administrator',
+        username: currentUser.email || 'admin',
+        avatarUrl: currentUser.avatarUrl || 'https://cdn.discordapp.com/embed/avatars/0.png',
+        isStaff: true,
+        staffTier: currentUser.staffTier || 'Primordial',
+        isServerMember: true
+      };
+    }
+    return null;
+  }, [discordUser, currentUser]);
+
+  // Realtime activity lookup for logged-in user + #1 Top Active Member
+  const { myActivity, myRank, topActiveMember } = useMemo(() => {
+    const ranked = (memberActivity || [])
+      .map((m) => {
+        const msgs = Number(m.totalMessages || 0);
+        const vSecs = Number(m.totalVoiceSeconds || 0);
+        return {
+          ...m,
+          userId: m.userId || m.id,
+          totalMessages: msgs,
+          totalVoiceSeconds: vSecs,
+          score: msgs + Math.floor(vSecs / 60) * 2
+        };
+      })
+      .sort((a, b) => b.score - a.score);
+
+    const topOne = ranked.find((m) => m.score > 0) || null;
+
+    if (!activeAccount) {
+      return { myActivity: null, myRank: null, topActiveMember: topOne };
+    }
+
+    const matchIndex = ranked.findIndex(
+      (m) =>
+        (activeAccount.id && String(m.userId) === String(activeAccount.id)) ||
+        (activeAccount.username &&
+          m.username &&
+          m.username.toLowerCase() === activeAccount.username.toLowerCase())
+    );
+
+    return {
+      myActivity: matchIndex >= 0 ? ranked[matchIndex] : null,
+      myRank: matchIndex >= 0 && ranked[matchIndex].score > 0 ? matchIndex + 1 : null,
+      topActiveMember: topOne
+    };
+  }, [memberActivity, activeAccount]);
+
+  const userTotalChat = myActivity?.totalMessages || 0;
+  const userTotalVoiceSecs = myActivity?.totalVoiceSeconds || 0;
+  const isJoinedVoice = Boolean(myActivity?.inVoiceNow && myActivity?.currentVoiceChannel);
 
   return (
     <nav className="astral-nav">
@@ -116,9 +192,16 @@ export default function Navbar() {
                   />
                   <div style={{ minWidth: 0 }}>
                     <div style={{ color: '#fff', fontWeight: 700, fontSize: '0.9rem' }}>{activeAccount.displayName}</div>
-                    <div className="font-mono" style={{ color: 'var(--cosmic-text-dim)', fontSize: '0.7rem' }}>@{activeAccount.username}</div>
+                    <div className="font-mono" style={{ color: 'var(--cosmic-text-dim)', fontSize: '0.7rem' }}>
+                      @{activeAccount.username} • 💬 {userTotalChat} • 🎙️ {formatDurationShort(userTotalVoiceSecs)}
+                    </div>
                   </div>
                 </div>
+                {isJoinedVoice && (
+                  <div className="font-mono" style={{ fontSize: '0.7rem', color: 'var(--cosmic-emerald)', padding: '0.35rem 0.65rem', borderRadius: 'var(--radius-md)', background: 'rgba(52, 211, 153, 0.12)', border: '1px solid rgba(52, 211, 153, 0.35)' }}>
+                    🔊 Voice Aktif: {myActivity.currentVoiceChannel}
+                  </div>
+                )}
                 {(activeAccount.isStaff || currentUser) && (
                   <Link
                     to="/astral-gate/control/overview"
@@ -184,7 +267,7 @@ export default function Navbar() {
                       width: '9px',
                       height: '9px',
                       borderRadius: '50%',
-                      background: 'var(--cosmic-emerald)',
+                      background: isJoinedVoice ? '#fde047' : 'var(--cosmic-emerald)',
                       border: '1.5px solid #040918'
                     }}
                   />
@@ -195,7 +278,8 @@ export default function Navbar() {
 
               {profileMenuOpen && (
                 <div className="nav-user-dropdown">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', paddingBottom: '0.9rem', borderBottom: '1px solid var(--cosmic-border-dim)', marginBottom: '0.85rem' }}>
+                  {/* Profile Header */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', paddingBottom: '0.85rem', borderBottom: '1px solid var(--cosmic-border-dim)', marginBottom: '0.8rem' }}>
                     <img
                       src={activeAccount.avatarUrl}
                       alt={activeAccount.displayName}
@@ -207,7 +291,7 @@ export default function Navbar() {
                         border: '2px solid var(--cosmic-cyan)'
                       }}
                     />
-                    <div style={{ minWidth: 0 }}>
+                    <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ color: '#fff', fontWeight: 700, fontSize: '0.95rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {activeAccount.displayName}
                       </div>
@@ -218,21 +302,22 @@ export default function Navbar() {
                   </div>
 
                   {/* Membership / Staff Badge */}
-                  <div style={{ marginBottom: '0.95rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  <div style={{ marginBottom: '0.8rem' }}>
                     {activeAccount.isStaff ? (() => {
                       const badge = getTierBadgeStyle(activeAccount.staffTier);
                       return (
                         <div
                           className="font-mono"
                           style={{
-                            fontSize: '0.7rem',
-                            padding: '0.4rem 0.75rem',
-                            borderRadius: 'var(--radius-md)',
+                            fontSize: '0.68rem',
+                            padding: '0.38rem 0.75rem',
+                            borderRadius: 'var(--radius-pill)',
                             background: badge.bg,
                             border: `1px solid ${badge.border}`,
                             color: badge.color,
                             display: 'flex',
                             alignItems: 'center',
+                            justifyContent: 'center',
                             gap: '0.45rem',
                             fontWeight: 700
                           }}
@@ -245,14 +330,15 @@ export default function Navbar() {
                       <div
                         className="font-mono"
                         style={{
-                          fontSize: '0.7rem',
-                          padding: '0.4rem 0.75rem',
-                          borderRadius: 'var(--radius-md)',
+                          fontSize: '0.68rem',
+                          padding: '0.38rem 0.75rem',
+                          borderRadius: 'var(--radius-pill)',
                           background: activeAccount.isServerMember ? 'rgba(52, 211, 153, 0.14)' : 'rgba(56, 189, 248, 0.12)',
                           border: `1px solid ${activeAccount.isServerMember ? 'rgba(52, 211, 153, 0.4)' : 'var(--cosmic-border-mid)'}`,
                           color: activeAccount.isServerMember ? 'var(--cosmic-emerald)' : 'var(--cosmic-cyan-bright)',
                           display: 'flex',
                           alignItems: 'center',
+                          justifyContent: 'center',
                           gap: '0.45rem',
                           fontWeight: 600
                         }}
@@ -262,6 +348,103 @@ export default function Navbar() {
                       </div>
                     )}
                   </div>
+
+                  {/* Realtime Activity Stats: Total Chat & Total Voice */}
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.55rem', marginBottom: '0.65rem' }}>
+                    <div style={{
+                      background: 'rgba(8, 16, 40, 0.78)',
+                      border: '1px solid var(--cosmic-border-dim)',
+                      borderRadius: 'var(--radius-md)',
+                      padding: '0.55rem 0.65rem'
+                    }}>
+                      <div className="font-mono" style={{ fontSize: '0.6rem', color: 'var(--cosmic-text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <MessageSquare size={10} color="var(--cosmic-cyan)" />
+                        <span>TOTAL CHAT</span>
+                      </div>
+                      <div className="font-mono" style={{ fontSize: '0.88rem', color: '#fff', fontWeight: 800, marginTop: '0.15rem' }}>
+                        {userTotalChat.toLocaleString('id-ID')}
+                      </div>
+                    </div>
+
+                    <div style={{
+                      background: 'rgba(8, 16, 40, 0.78)',
+                      border: '1px solid var(--cosmic-border-dim)',
+                      borderRadius: 'var(--radius-md)',
+                      padding: '0.55rem 0.65rem'
+                    }}>
+                      <div className="font-mono" style={{ fontSize: '0.6rem', color: 'var(--cosmic-text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <Mic size={10} color="var(--cosmic-gold)" />
+                        <span>TOTAL VOICE</span>
+                      </div>
+                      <div className="font-mono" style={{ fontSize: '0.88rem', color: 'var(--cosmic-gold-bright)', fontWeight: 800, marginTop: '0.15rem' }}>
+                        {formatDurationShort(userTotalVoiceSecs)}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Live Joined Voice Channel Indicator */}
+                  <div
+                    className="font-mono"
+                    style={{
+                      fontSize: '0.69rem',
+                      padding: '0.5rem 0.7rem',
+                      borderRadius: 'var(--radius-md)',
+                      marginBottom: '0.65rem',
+                      background: isJoinedVoice ? 'rgba(52, 211, 153, 0.12)' : 'rgba(8, 16, 38, 0.65)',
+                      border: `1px solid ${isJoinedVoice ? 'rgba(52, 211, 153, 0.4)' : 'var(--cosmic-border-dim)'}`,
+                      color: isJoinedVoice ? 'var(--cosmic-emerald)' : 'var(--cosmic-text-muted)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.45rem'
+                    }}
+                  >
+                    {isJoinedVoice ? (
+                      <>
+                        <Volume2 size={13} color="var(--cosmic-emerald)" style={{ flexShrink: 0 }} />
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          Joined VC: <strong style={{ color: '#fff' }}>{myActivity.currentVoiceChannel}</strong>
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <VolumeX size={13} style={{ flexShrink: 0 }} />
+                        <span>Tidak sedang di Voice Channel</span>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Top Active Member Highlight + Leaderboard Link */}
+                  <Link
+                    to="/leaderboard"
+                    onClick={() => setProfileMenuOpen(false)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.5rem',
+                      padding: '0.55rem 0.7rem',
+                      borderRadius: 'var(--radius-md)',
+                      marginBottom: '0.85rem',
+                      background: 'linear-gradient(135deg, rgba(229, 190, 89, 0.12) 0%, rgba(12, 20, 44, 0.85) 100%)',
+                      border: '1px solid var(--cosmic-border-gold)',
+                      textDecoration: 'none',
+                      transition: 'all 0.2s ease'
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div className="font-mono" style={{ fontSize: '0.58rem', color: 'var(--cosmic-gold)', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 700 }}>
+                        <Crown size={10} />
+                        <span>TOP ACTIVE MEMBER</span>
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: '#fff', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: '1px' }}>
+                        {topActiveMember ? `#1 ${topActiveMember.displayName}` : 'Lihat Leaderboard'}
+                      </div>
+                    </div>
+                    <span className="font-mono" style={{ fontSize: '0.66rem', color: 'var(--cosmic-gold-bright)', display: 'inline-flex', alignItems: 'center', gap: '3px', flexShrink: 0, fontWeight: 700 }}>
+                      <Trophy size={11} />
+                      <span>{myRank ? `Kamu #${myRank}` : 'Top ↗'}</span>
+                    </span>
+                  </Link>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                     {(activeAccount.isStaff || currentUser) && (
@@ -334,6 +517,7 @@ export default function Navbar() {
           }
         }
       `}</style>
+
       <DiscordLoginModal
         isOpen={loginModalOpen}
         onClose={() => setLoginModalOpen(false)}

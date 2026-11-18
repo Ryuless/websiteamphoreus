@@ -458,7 +458,7 @@ export default function AdminDashboard() {
                   {discordMetrics.staffCount}
                 </div>
                 <div className="font-mono" style={{ fontSize: '0.78rem', color: 'var(--cosmic-purple)', marginTop: '0.65rem' }}>
-                  Primordial, Titan, Olympus, Demigod
+                  Primordial, Titan, Olympus, Demigod, Godling
                 </div>
               </div>
 
@@ -1086,13 +1086,20 @@ export default function AdminDashboard() {
                 const isPrimordial = tierUpper === 'PRIMORDIAL';
                 const isTitan = tierUpper === 'TITAN';
                 const isOlympus = tierUpper === 'OLYMPUS' || tierUpper === 'OLIMPUS' || tierUpper === 'HONORARY' || tierUpper === 'HONORARY CADRE';
-                const displayTier = isOlympus ? 'Olympus (Guardian)' : stf.tier;
+                const isGodling = tierUpper === 'GODLING' || tierUpper === 'TRIAL STAFF';
+                const displayTier = isOlympus
+                  ? 'Olympus (Guardian)'
+                  : isGodling
+                  ? 'Godling (Trial Staff)'
+                  : stf.tier;
                 const pillClass = isPrimordial
                   ? 'celestial-pill-gold'
                   : isTitan
                   ? 'celestial-pill-crimson'
                   : isOlympus
                   ? ''
+                  : isGodling
+                  ? 'celestial-pill-emerald'
                   : 'celestial-pill-purple';
                 const accentColor = isPrimordial
                   ? 'var(--cosmic-gold)'
@@ -1100,6 +1107,8 @@ export default function AdminDashboard() {
                   ? '#f87171'
                   : isOlympus
                   ? '#38bdf8'
+                  : isGodling
+                  ? 'var(--cosmic-emerald)'
                   : 'var(--cosmic-purple)';
                 const accentGlow = isPrimordial
                   ? 'var(--cosmic-gold-glow)'
@@ -1107,6 +1116,8 @@ export default function AdminDashboard() {
                   ? 'rgba(248, 113, 113, 0.45)'
                   : isOlympus
                   ? 'rgba(56, 189, 248, 0.45)'
+                  : isGodling
+                  ? 'rgba(52, 211, 153, 0.45)'
                   : 'var(--cosmic-purple-glow)';
 
                 return (
@@ -1965,6 +1976,7 @@ export default function AdminDashboard() {
                     <option value="Titan">Titan (Eventmaker)</option>
                     <option value="Olympus">Olympus (Guardian)</option>
                     <option value="Demigod">Demigod (Information Herald)</option>
+                    <option value="Godling">Godling (Trial Staff)</option>
                     <option value="Primordial">Primordial Council</option>
                   </select>
                 </div>
@@ -2349,6 +2361,7 @@ export default function AdminDashboard() {
                   <option value="Titan">Titan (Eventmaker)</option>
                   <option value="Olympus">Olympus (Guardian)</option>
                   <option value="Demigod">Demigod (Information Herald)</option>
+                  <option value="Godling">Godling (Trial Staff)</option>
                 </select>
               </div>
             </div>

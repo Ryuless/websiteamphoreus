@@ -121,6 +121,7 @@ export default function Footer() {
                 { to: '/agenda', label: 'Agenda Semesta' },
                 { to: '/gallery', label: 'Galeri Astral' },
                 { to: '/games', label: 'Game Realms' },
+                { to: '/leaderboard', label: 'Leaderboard' },
                 { to: '/news', label: 'Warta' }
               ].map((link) => (
                 <Link

@@ -101,9 +101,28 @@ export async function executeProfile(ctx) {
       ? Math.max(0, Math.floor((Date.now() - targetMember.joinedTimestamp) / (1000 * 60 * 60 * 24)))
       : 0;
 
-    const highestRole = targetMember?.roles?.highest && targetMember.roles.highest.id !== ctx.guild.id
-      ? `<@&${targetMember.roles.highest.id}>`
-      : "Warga Amphoreus";
+    // Highest Role strictly limited to: Primordial/Primodial > Titan > Olympus/Olimpus > Demigod > Godling
+    const ALLOWED_TIER_MATCHERS = [
+      (n) => n.includes("PRIMODIAL") || n.includes("PRIMORDIAL"),
+      (n) => n.includes("TITAN"),
+      (n) => n.includes("OLYMPUS") || n.includes("OLIMPUS"),
+      (n) => n.includes("DEMIGOD"),
+      (n) => n.includes("GODLING")
+    ];
+
+    let matchedTierRole = null;
+    if (targetMember?.roles?.cache) {
+      const memberRoles = Array.from(targetMember.roles.cache.values());
+      for (const matcher of ALLOWED_TIER_MATCHERS) {
+        const found = memberRoles.find((r) => matcher((r.name || "").toUpperCase()));
+        if (found) {
+          matchedTierRole = found;
+          break;
+        }
+      }
+    }
+
+    const highestRole = matchedTierRole ? `<@&${matchedTierRole.id}>` : "Warga Amphoreus";
 
     const rolesPreview = targetMember
       ? targetMember.roles.cache

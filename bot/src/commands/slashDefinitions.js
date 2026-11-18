@@ -153,7 +153,7 @@ export const slashCommands = [
     .addStringOption((opt) =>
       opt
         .setName("role")
-        .setDescription("Nama pangkat / role baru (contoh: Primordial, Titan, Olympus, Demigod)")
+        .setDescription("Nama pangkat / role baru (contoh: Primordial, Titan, Olympus, Demigod, Godling)")
         .setRequired(true)
     )
     .addStringOption((opt) =>
@@ -180,6 +180,33 @@ export const slashCommands = [
     ),
 
   // ======================== MEMBER COMMANDS (PUBLIC) ========================
+  new SlashCommandBuilder()
+    .setName("leaderboard")
+    .setDescription("Lihat leaderboard active member (Chat & Voice, Chat Only, atau Voice Only)")
+    .addStringOption((opt) =>
+      opt
+        .setName("kategori")
+        .setDescription("Pilih kategori leaderboard")
+        .setRequired(false)
+        .addChoices(
+          { name: "🏆 Chat & Voice (Gabungan)", value: "combined" },
+          { name: "💬 Chat Only", value: "chat" },
+          { name: "🎙️ Voice Only", value: "voice" }
+        )
+    )
+    .addStringOption((opt) =>
+      opt
+        .setName("periode")
+        .setDescription("Rentang waktu leaderboard")
+        .setRequired(false)
+        .addChoices(
+          { name: "Sepanjang Waktu (All-Time)", value: "all" },
+          { name: "Harian (Hari Ini)", value: "daily" },
+          { name: "Mingguan (7 Hari)", value: "weekly" },
+          { name: "Bulanan (30 Hari)", value: "monthly" }
+        )
+    ),
+
   new SlashCommandBuilder()
     .setName("activity")
     .setDescription("Lihat ringkasan aktivitas chat dan voice kamu atau member lain")

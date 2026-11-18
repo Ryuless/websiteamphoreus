@@ -67,7 +67,7 @@ export async function recordChatMessage(message) {
   const avatarUrl = message.author.displayAvatarURL({ extension: "png", size: 256 });
 
   try {
-    // 1. Update daily server analytics bucket
+    // 1. Update daily server analytics bucket (nested objects for setDoc merge)
     const dailyRef = doc(db, "analytics_daily", dateKey);
     await setDoc(
       dailyRef,
@@ -75,16 +75,24 @@ export async function recordChatMessage(message) {
         date: dateKey,
         guildId: message.guild.id,
         messagesCount: increment(1),
-        [`hourlyMessages.${hourKey}`]: increment(1),
-        [`channelMessages.${channelId}.name`]: channelName,
-        [`channelMessages.${channelId}.count`]: increment(1),
-        [`activeChatUsers.${userId}`]: true,
+        hourlyMessages: {
+          [hourKey]: increment(1)
+        },
+        channelMessages: {
+          [channelId]: {
+            name: channelName,
+            count: increment(1)
+          }
+        },
+        activeChatUsers: {
+          [userId]: true
+        },
         updatedAt: new Date().toISOString()
       },
       { merge: true }
     );
 
-    // 2. Update member activity document
+    // 2. Update member activity document (nested objects for setDoc merge)
     const memberRef = doc(db, "member_activity", userId);
     await setDoc(
       memberRef,
@@ -95,9 +103,15 @@ export async function recordChatMessage(message) {
         displayName,
         avatarUrl,
         totalMessages: increment(1),
-        [`dailyMessages.${dateKey}`]: increment(1),
-        [`chatByChannel.${channelId}.name`]: channelName,
-        [`chatByChannel.${channelId}.count`]: increment(1),
+        dailyMessages: {
+          [dateKey]: increment(1)
+        },
+        chatByChannel: {
+          [channelId]: {
+            name: channelName,
+            count: increment(1)
+          }
+        },
         lastChatAt: new Date().toISOString(),
         lastChatChannel: channelName,
         updatedAt: new Date().toISOString()
@@ -156,43 +170,64 @@ export async function recordMemberLeave(member) {
 /**
  * Flushes accumulated voice seconds for an active voice session to Firestore.
  */
-async function flushVoiceSession(session, { countSession = false } = {}) {
+async function flushVoiceSession(session, { countSession = false, leaving = false } = {}) {
   const now = Date.now();
   const elapsedSec = Math.floor((now - session.lastFlushAt) / 1000);
-  if (elapsedSec <= 0 && !countSession) return;
+  if (elapsedSec <= 0 && !countSession && !leaving) return;
 
   session.lastFlushAt = now;
-  const { dateKey } = getWibDateParts(new Date(now));
+  const { dateKey, hourKey } = getWibDateParts(new Date(now));
 
   try {
-    // 1. Daily server voice stats (total + per voice channel)
+    // 1. Daily server voice stats (total + hourly + per voice channel)
+    const vcEntry = {
+      name: session.channelName
+    };
+    if (elapsedSec > 0) vcEntry.seconds = increment(elapsedSec);
+    if (countSession) vcEntry.sessions = increment(1);
+
     const dailyPayload = {
       date: dateKey,
       guildId: session.guildId,
-      [`voiceByChannel.${session.channelId}.name`]: session.channelName,
-      [`activeVoiceUsers.${session.userId}`]: true,
+      voiceByChannel: {
+        [session.channelId]: vcEntry
+      },
+      activeVoiceUsers: {
+        [session.userId]: true
+      },
       updatedAt: new Date().toISOString()
     };
 
     if (elapsedSec > 0) {
       dailyPayload.voiceSecondsTotal = increment(elapsedSec);
-      dailyPayload[`voiceByChannel.${session.channelId}.seconds`] = increment(elapsedSec);
+      dailyPayload.hourlyVoiceSeconds = {
+        [hourKey]: increment(elapsedSec)
+      };
     }
     if (countSession) {
       dailyPayload.voiceSessions = increment(1);
-      dailyPayload[`voiceByChannel.${session.channelId}.sessions`] = increment(1);
     }
 
     await setDoc(doc(db, "analytics_daily", dateKey), dailyPayload, { merge: true });
 
-    // 2. Member voice activity stats
+    // 2. Member voice activity stats + live joined voice channel status
+    const memberVcEntry = {
+      name: session.channelName
+    };
+    if (elapsedSec > 0) memberVcEntry.seconds = increment(elapsedSec);
+
     const memberPayload = {
       userId: session.userId,
       guildId: session.guildId,
       username: session.username,
       displayName: session.displayName,
       avatarUrl: session.avatarUrl,
-      [`voiceByChannel.${session.channelId}.name`]: session.channelName,
+      voiceByChannel: {
+        [session.channelId]: memberVcEntry
+      },
+      inVoiceNow: !leaving,
+      currentVoiceChannel: leaving ? null : session.channelName,
+      currentVoiceChannelId: leaving ? null : session.channelId,
       lastVoiceAt: new Date(now).toISOString(),
       lastVoiceChannel: session.channelName,
       updatedAt: new Date(now).toISOString()
@@ -200,11 +235,13 @@ async function flushVoiceSession(session, { countSession = false } = {}) {
 
     if (elapsedSec > 0) {
       memberPayload.totalVoiceSeconds = increment(elapsedSec);
-      memberPayload[`dailyVoiceSeconds.${dateKey}`] = increment(elapsedSec);
-      memberPayload[`voiceByChannel.${session.channelId}.seconds`] = increment(elapsedSec);
+      memberPayload.dailyVoiceSeconds = {
+        [dateKey]: increment(elapsedSec)
+      };
     }
     if (countSession) {
       memberPayload.voiceSessions = increment(1);
+      memberPayload.voiceJoinedAt = new Date(now).toISOString();
     }
 
     await setDoc(doc(db, "member_activity", session.userId), memberPayload, { merge: true });
@@ -227,15 +264,29 @@ export async function handleVoiceStateUpdate(oldState, newState) {
   // Ignore mute/deafen state changes within the same channel
   if (oldChannel?.id === newChannel?.id) return;
 
+  const isJoiningValidVoice = Boolean(newChannel && newChannel.id !== newState.guild?.afkChannelId);
+
   // Flush & close previous session if leaving or switching
   const existing = activeVoiceSessions.get(userId);
   if (existing) {
-    await flushVoiceSession(existing, { countSession: false });
+    await flushVoiceSession(existing, { countSession: false, leaving: !isJoiningValidVoice });
     activeVoiceSessions.delete(userId);
+  } else if (oldChannel && !isJoiningValidVoice) {
+    // Ensure stale inVoiceNow flag is cleared even if bot restarted mid-session
+    await setDoc(
+      doc(db, "member_activity", userId),
+      {
+        inVoiceNow: false,
+        currentVoiceChannel: null,
+        currentVoiceChannelId: null,
+        updatedAt: new Date().toISOString()
+      },
+      { merge: true }
+    ).catch(() => {});
   }
 
   // Start new session if joined a voice channel (excluding AFK channel)
-  if (newChannel && newChannel.id !== newState.guild?.afkChannelId) {
+  if (isJoiningValidVoice) {
     const now = Date.now();
     const session = {
       userId,
@@ -249,8 +300,8 @@ export async function handleVoiceStateUpdate(oldState, newState) {
       lastFlushAt: now
     };
     activeVoiceSessions.set(userId, session);
-    // Record session start immediately
-    await flushVoiceSession(session, { countSession: true });
+    // Record session start & live voice channel immediately
+    await flushVoiceSession(session, { countSession: true, leaving: false });
   }
 }
 
@@ -259,12 +310,14 @@ export async function handleVoiceStateUpdate(oldState, newState) {
  * and runs a periodic 2-minute flush so long voice sessions update charts in realtime.
  */
 export function startVoiceAnalyticsTracker(client) {
+  const liveUserIds = new Set();
+
   for (const guild of client.guilds.cache.values()) {
     guild.voiceStates.cache.forEach((vs) => {
       if (!vs.channel || vs.member?.user?.bot) return;
       if (vs.channel.id === guild.afkChannelId) return;
       const now = Date.now();
-      activeVoiceSessions.set(vs.id, {
+      const session = {
         userId: vs.id,
         username: vs.member.user.username,
         displayName: vs.member.displayName || vs.member.user.globalName || vs.member.user.username,
@@ -274,16 +327,49 @@ export function startVoiceAnalyticsTracker(client) {
         channelName: vs.channel.name,
         joinedAt: now,
         lastFlushAt: now
-      });
+      };
+      activeVoiceSessions.set(vs.id, session);
+      liveUserIds.add(vs.id);
+      // Immediately reflect live VC presence in Firestore
+      setDoc(
+        doc(db, "member_activity", vs.id),
+        {
+          userId: vs.id,
+          guildId: guild.id,
+          username: session.username,
+          displayName: session.displayName,
+          avatarUrl: session.avatarUrl,
+          inVoiceNow: true,
+          currentVoiceChannel: vs.channel.name,
+          currentVoiceChannelId: vs.channel.id,
+          updatedAt: new Date(now).toISOString()
+        },
+        { merge: true }
+      ).catch(() => {});
     });
   }
+
+  // Clear any stale inVoiceNow flags from previous bot run for users no longer in VC
+  getDocs(collection(db, "member_activity"))
+    .then((snap) => {
+      snap.docs.forEach((d) => {
+        if (d.data().inVoiceNow && !liveUserIds.has(d.id)) {
+          setDoc(
+            doc(db, "member_activity", d.id),
+            { inVoiceNow: false, currentVoiceChannel: null, currentVoiceChannelId: null },
+            { merge: true }
+          ).catch(() => {});
+        }
+      });
+    })
+    .catch(() => {});
 
   console.log(`[Analytics] Voice tracker initialized (${activeVoiceSessions.size} active voice session(s)).`);
 
   // Flush active voice sessions every 2 minutes for realtime dashboard charts
   setInterval(async () => {
     for (const session of activeVoiceSessions.values()) {
-      await flushVoiceSession(session, { countSession: false });
+      await flushVoiceSession(session, { countSession: false, leaving: false });
     }
   }, 2 * 60 * 1000);
 }
@@ -453,7 +539,10 @@ export async function getActivityLeaderboards(period = "all", limit = 10) {
       });
     }
 
-    const inVoiceNow = activeVoiceSessions.has(d.id);
+    const liveSession = activeVoiceSessions.get(d.id);
+    const inVoiceNow = Boolean(liveSession);
+    const currentVoiceChannel = liveSession?.channelName || (data.inVoiceNow ? data.currentVoiceChannel : null);
+    const combinedScore = periodMessages + Math.floor(periodVoiceSeconds / 60) * 2;
 
     return {
       userId: d.id,
@@ -464,29 +553,37 @@ export async function getActivityLeaderboards(period = "all", limit = 10) {
       totalMessages: Number(data.totalMessages || 0),
       periodVoiceSeconds,
       totalVoiceSeconds: Number(data.totalVoiceSeconds || 0),
+      combinedScore,
       voiceSessions: Number(data.voiceSessions || 0),
       favTextChannel,
       favVoiceChannel,
       inVoiceNow,
+      currentVoiceChannel,
       lastChatAt: data.lastChatAt || null,
       lastVoiceAt: data.lastVoiceAt || null
     };
   });
 
-  const topChat = [...members]
-    .filter((m) => m.periodMessages > 0)
-    .sort((a, b) => b.periodMessages - a.periodMessages)
-    .slice(0, limit);
+  const rankedCombined = [...members]
+    .filter((m) => m.combinedScore > 0)
+    .sort((a, b) => b.combinedScore - a.combinedScore);
 
-  const topVoice = [...members]
+  const rankedChat = [...members]
+    .filter((m) => m.periodMessages > 0)
+    .sort((a, b) => b.periodMessages - a.periodMessages);
+
+  const rankedVoice = [...members]
     .filter((m) => m.periodVoiceSeconds > 0)
-    .sort((a, b) => b.periodVoiceSeconds - a.periodVoiceSeconds)
-    .slice(0, limit);
+    .sort((a, b) => b.periodVoiceSeconds - a.periodVoiceSeconds);
 
   return {
     period,
-    topChat,
-    topVoice,
+    topCombined: rankedCombined.slice(0, limit),
+    topChat: rankedChat.slice(0, limit),
+    topVoice: rankedVoice.slice(0, limit),
+    rankedCombined,
+    rankedChat,
+    rankedVoice,
     totalTrackedMembers: members.length
   };
 }

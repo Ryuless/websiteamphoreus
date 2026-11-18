@@ -285,13 +285,20 @@ export default function Home() {
               const isPrimordial = tierUpper === 'PRIMORDIAL';
               const isTitan = tierUpper === 'TITAN';
               const isOlympus = tierUpper === 'OLYMPUS' || tierUpper === 'OLIMPUS' || tierUpper === 'HONORARY' || tierUpper === 'HONORARY CADRE';
-              const displayTier = isOlympus ? 'Olympus (Guardian)' : staff.tier;
+              const isGodling = tierUpper === 'GODLING' || tierUpper === 'TRIAL STAFF';
+              const displayTier = isOlympus
+                ? 'Olympus (Guardian)'
+                : isGodling
+                ? 'Godling (Trial Staff)'
+                : staff.tier;
               const tierColor = isPrimordial
                 ? 'var(--cosmic-gold)'
                 : isTitan
                 ? '#f87171'
                 : isOlympus
                 ? '#38bdf8'
+                : isGodling
+                ? 'var(--cosmic-emerald)'
                 : 'var(--cosmic-purple)';
               const tierGlow = isPrimordial
                 ? 'var(--cosmic-gold-glow)'
@@ -299,6 +306,8 @@ export default function Home() {
                 ? 'rgba(248, 113, 113, 0.45)'
                 : isOlympus
                 ? 'rgba(56, 189, 248, 0.45)'
+                : isGodling
+                ? 'rgba(52, 211, 153, 0.45)'
                 : 'var(--cosmic-purple-glow)';
 
               return (

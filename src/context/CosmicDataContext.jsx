@@ -253,7 +253,8 @@ export function CosmicDataProvider({ children }) {
       Primordial: 1,
       Titan: 2,
       Olympus: 3,
-      Demigod: 4
+      Demigod: 4,
+      Godling: 5
     };
     const normalizedTier = (member.tier === 'Honorary' || member.tier === 'Honorary Cadre' || member.tier === 'Olimpus')
       ? 'Olympus'
@@ -261,7 +262,7 @@ export function CosmicDataProvider({ children }) {
     const item = {
       ...member,
       tier: normalizedTier,
-      tierOrder: tierOrderMap[normalizedTier] || 5,
+      tierOrder: tierOrderMap[normalizedTier] || 6,
       id,
       isCustomized: true,
       lastEditedAt: new Date().toISOString()

@@ -22,6 +22,7 @@ import {
   executeServerInfo,
   executeAvatar
 } from "./memberCommands.js";
+import { executeLeaderboard } from "./leaderboard.js";
 import { REQUIRED_ADMIN_ROLE_LABEL } from "../utils/adminGuard.js";
 import { CONFIG } from "../config.js";
 
@@ -41,6 +42,7 @@ function buildHelpEmbed(guild) {
       {
         name: "🌟 Perintah Member (Dapat Diakses Semua Anggota)",
         value:
+          `• \`/leaderboard [kategori] [periode]\` — Leaderboard active member (*Chat & Voice*, *Chat Only*, *Voice Only*).\n` +
           `• \`/activity [member]\` — Lihat ringkasan aktivitas chat & voice.\n` +
           `• \`/profile [member]\` — Lihat profil member (tanggal join, umur akun, role & statistik).\n` +
           `• \`/serverinfo\` — Lihat informasi umum & statistik server komunitas.\n` +
@@ -142,6 +144,10 @@ export async function handleInteraction(interaction) {
         break;
 
       // Member-accessible commands
+      case "leaderboard":
+        await executeLeaderboard(interaction);
+        break;
+
       case "activity":
         await executeActivityInfo(interaction);
         break;
@@ -218,7 +224,6 @@ export async function handleCommand(message) {
 
       case "top-activity":
       case "topactivity":
-      case "leaderboard":
         await executeTopActivity(message, args);
         break;
 
@@ -286,6 +291,12 @@ export async function handleCommand(message) {
         break;
 
       // Member commands
+      case "leaderboard":
+      case "lb":
+      case "top":
+        await executeLeaderboard(message, args);
+        break;
+
       case "activity":
       case "aktivitas":
         await executeActivityInfo(message);

@@ -81,7 +81,7 @@ export async function executeLogin(ctx, args = []) {
 
     if (!isStaff && member?.roles?.cache) {
       const roleNames = Array.from(member.roles.cache.values()).map((r) => r.name.toUpperCase());
-      if (roleNames.some((n) => n.includes("PRIMO") || n.includes("PRIMORDIAL") || n.includes("GOD"))) {
+      if (roleNames.some((n) => n.includes("PRIMO") || n.includes("PRIMORDIAL") || (n.includes("GOD") && !n.includes("DEMIGOD") && !n.includes("GODLING")))) {
         isStaff = true;
         staffTier = "Primordial";
         staffSigil = "✦";
@@ -97,6 +97,10 @@ export async function executeLogin(ctx, args = []) {
         isStaff = true;
         staffTier = "Demigod";
         staffSigil = "🜚";
+      } else if (roleNames.some((n) => n.includes("GODLING"))) {
+        isStaff = true;
+        staffTier = "Godling";
+        staffSigil = "✧";
       }
     }
 

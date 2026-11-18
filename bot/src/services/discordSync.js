@@ -72,6 +72,7 @@ export async function syncGuildTelemetry(guild, { force = false } = {}) {
             n.includes('ADMIN') ||
             n.includes('STAFF') ||
             n.includes('DEMIGOD') ||
+            n.includes('GODLING') ||
             n.includes('OLYMPUS') ||
             n.includes('OLIMPUS') ||
             n.includes('GUARDIAN')
@@ -87,7 +88,7 @@ export async function syncGuildTelemetry(guild, { force = false } = {}) {
           let sigil = '🜚';
 
           const roleNames = memberRoles.map((r) => r.name.toUpperCase());
-          if (roleNames.some((n) => n.includes('PRIMO') || n.includes('PRIMORDIAL') || n.includes('GOD'))) {
+          if (roleNames.some((n) => n.includes('PRIMO') || n.includes('PRIMORDIAL') || (n.includes('GOD') && !n.includes('DEMIGOD') && !n.includes('GODLING')))) {
             tier = 'Primordial';
             tierOrder = 1;
             sigil = '✦';
@@ -99,6 +100,14 @@ export async function syncGuildTelemetry(guild, { force = false } = {}) {
             tier = 'Olympus';
             tierOrder = 3;
             sigil = '🛡';
+          } else if (roleNames.some((n) => n.includes('DEMIGOD'))) {
+            tier = 'Demigod';
+            tierOrder = 4;
+            sigil = '🜚';
+          } else if (roleNames.some((n) => n.includes('GODLING'))) {
+            tier = 'Godling';
+            tierOrder = 5;
+            sigil = '✧';
           }
 
           // Top role calculation

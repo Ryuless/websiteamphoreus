@@ -7,6 +7,7 @@ export default function StaffHierarchy() {
     if (!t) return 'Demigod';
     const upper = t.toUpperCase();
     if (upper === 'HONORARY' || upper === 'HONORARY CADRE' || upper === 'OLIMPUS' || upper === 'OLYMPUS') return 'Olympus';
+    if (upper === 'GODLING' || upper === 'TRIAL STAFF') return 'Godling';
     return t;
   };
 
@@ -14,7 +15,8 @@ export default function StaffHierarchy() {
   const titans = staffList.filter(s => normalizeTier(s.tier) === 'Titan');
   const olympus = staffList.filter(s => normalizeTier(s.tier) === 'Olympus');
   const demigods = staffList.filter(s => normalizeTier(s.tier) === 'Demigod');
-  const others = staffList.filter(s => !['Primordial', 'Titan', 'Olympus', 'Demigod'].includes(normalizeTier(s.tier)));
+  const godlings = staffList.filter(s => normalizeTier(s.tier) === 'Godling');
+  const others = staffList.filter(s => !['Primordial', 'Titan', 'Olympus', 'Demigod', 'Godling'].includes(normalizeTier(s.tier)));
 
   const renderStaffSection = (title, subtitle, tierColor, tierGlow, list) => {
     if (list.length === 0) return null;
@@ -104,7 +106,11 @@ export default function StaffHierarchy() {
                     textTransform: 'uppercase',
                     fontWeight: 700
                   }}>
-                    {normalizeTier(staff.tier) === 'Olympus' ? 'Olympus (Guardian)' : staff.tier} {staff.subRole && staff.subRole !== staff.roleTitle ? `• ${staff.subRole}` : ''}
+                    {normalizeTier(staff.tier) === 'Olympus'
+                      ? 'Olympus (Guardian)'
+                      : normalizeTier(staff.tier) === 'Godling'
+                      ? 'Godling (Trial Staff)'
+                      : staff.tier} {staff.subRole && staff.subRole !== staff.roleTitle ? `• ${staff.subRole}` : ''}
                   </div>
                   <h3 className="font-serif" style={{ fontSize: '1.35rem', color: '#fff', fontWeight: 800, margin: '0.2rem 0' }}>
                     {staff.name}
@@ -216,6 +222,15 @@ export default function StaffHierarchy() {
         'var(--cosmic-purple)',
         'var(--cosmic-purple-glow)',
         demigods
+      )}
+
+      {/* Tier V: Godling (Trial Staff) */}
+      {renderStaffSection(
+        'Dewan Godling (Trial Staff)',
+        'TRIAL STAFF CORPS',
+        '#34d399',
+        'rgba(52, 211, 153, 0.45)',
+        godlings
       )}
 
       {/* Others if any */}
