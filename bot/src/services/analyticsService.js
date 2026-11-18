@@ -37,6 +37,67 @@ export function isExcludedVoiceChannel(channelId, channelName = "", guildAfkChan
   return false;
 }
 
+// Normalizes voice channel name into a stable Firestore map key (so same-name temporary rooms merge into 1)
+export function normalizeVoiceChannelKey(channelName = "") {
+  const safe = String(channelName || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[.\s/\\~*[\]]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return safe || "unknown_voice";
+}
+
+// Text categories excluded from chat analytics tracking & display
+export const EXCLUDED_TEXT_CATEGORY_IDS = new Set([
+  "1518987672800989315", // 🔒─── ⋆⋅ADMIN⋅⋆ ───🔒
+  "1518974725421007051", // ⛩️─── ⋆⋅GATES⋅⋆ ───⛩️
+  "1518988637520527471", // ⚠️─── ⋆⋅INTEGRITAS⋅⋆ ───⚠️
+  "1519695718548377680"  // 🤝─── ⋆⋅PARTNERSHIP⋅⋆ ───🤝
+]);
+
+// Specific text channels excluded from chat analytics tracking & display
+export const EXCLUDED_TEXT_CHANNEL_IDS = new Set([
+  "1518985614106689537", // ╭⚙️・⌞voiceㆍsetup⌝
+  "1518985825336037537", // ┊🎧・⌞musicㆍrequest⌝
+  // Known channels under excluded categories
+  "1518987999595991060", // ┊🔒・⌞adminㆍchat⌝
+  "1518988135693025390", // ┊🔒・⌞adminㆍshared⌝
+  "1520375707593871491", // ┊🔒・⌞adminㆍrules⌝
+  "1528812132873932932", // ╭🔒・⌞adminㆍannounce⌝
+  "1518989248538087535", // ┊🔒・⌞botㆍsetup⌝
+  "1529040902469714051", // ╭🔒・⌞messageㆍlogs⌝
+  "1529041122360295635", // ┊🔒・⌞activityㆍlogs⌝
+  "1529041225699823797", // ╰🔒・⌞serverㆍlogs⌝
+  "1518989007202160711", // ┊⛔・⌞keputusan⌝
+  "1518988787630211293", // ╭⚠️・⌞laporan⌝
+  "1518974725421007053", // ╭👋・⌞welcome⌝
+  "1518977671718240276", // ╰👋・⌞goodbye⌝
+  "1518975670858940466", // ┊📕・⌞rules⌝
+  "1518977295266611230", // ┊📍・⌞roles⌝
+  "1518977629359968399", // ┊💭・⌞feedback⌝
+  "1518978522117312552", // ┊❗・⌞announcements⌝
+  "1519697574561583204", // ╭📌・⌞infoㆍpartner⌝
+  "1519697883815870474", // ┊⭐・⌞eventㆍpartner⌝
+  "1519996302182584330"  // ┊💬・⌞chatㆍpartner⌝
+]);
+
+export function isExcludedTextChannel(channelId, channelName = "", parentId = null) {
+  if (parentId && EXCLUDED_TEXT_CATEGORY_IDS.has(String(parentId))) {
+    return true;
+  }
+  if (channelId && EXCLUDED_TEXT_CHANNEL_IDS.has(String(channelId))) {
+    return true;
+  }
+  const normalized = String(channelName || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  if (!normalized) return false;
+  if (normalized.includes("voice setup") || normalized.includes("music request")) return true;
+  if (/\badmin\b/.test(normalized) || /\bpartner\b/.test(normalized)) return true;
+  return false;
+}
+
 const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 /**
@@ -137,10 +198,19 @@ export function formatDuration(totalSeconds = 0) {
 export async function recordChatMessage(message) {
   if (!message || message.author?.bot || !message.guild) return;
 
-  const { dateKey, hourKey } = getWibDateParts(message.createdAt || new Date());
-  const userId = message.author.id;
   const channelId = message.channelId;
   const channelName = message.channel?.name || "unknown-channel";
+  // Resolve category ID (for threads, use parent channel's parentId)
+  const categoryId =
+    message.channel?.isThread?.()
+      ? message.channel?.parent?.parentId || null
+      : message.channel?.parentId || null;
+
+  // Skip excluded text categories and excluded text channels completely
+  if (isExcludedTextChannel(channelId, channelName, categoryId)) return;
+
+  const { dateKey, hourKey } = getWibDateParts(message.createdAt || new Date());
+  const userId = message.author.id;
   const displayName = message.member?.displayName || message.author.globalName || message.author.username;
   const avatarUrl = message.author.displayAvatarURL({ extension: "png", size: 256 });
 
@@ -257,7 +327,10 @@ async function flushVoiceSession(session, { countSession = false, leaving = fals
   const { dateKey, hourKey } = getWibDateParts(new Date(now));
 
   try {
-    // 1. Daily server voice stats (total + hourly + per voice channel)
+    // Group voice channels by normalized channel name so temporary same-name rooms merge into 1 entry
+    const voiceKey = normalizeVoiceChannelKey(session.channelName);
+
+    // 1. Daily server voice stats (total + hourly + per voice channel merged by name)
     const vcEntry = {
       name: session.channelName,
       lastActiveAt: new Date(now).toISOString()
@@ -269,7 +342,7 @@ async function flushVoiceSession(session, { countSession = false, leaving = fals
       date: dateKey,
       guildId: session.guildId,
       voiceByChannel: {
-        [session.channelId]: vcEntry
+        [voiceKey]: vcEntry
       },
       activeVoiceUsers: {
         [session.userId]: true
@@ -303,7 +376,7 @@ async function flushVoiceSession(session, { countSession = false, leaving = fals
       displayName: session.displayName,
       avatarUrl: session.avatarUrl,
       voiceByChannel: {
-        [session.channelId]: memberVcEntry
+        [voiceKey]: memberVcEntry
       },
       inVoiceNow: !leaving,
       currentVoiceChannel: leaving ? null : session.channelName,
@@ -502,6 +575,8 @@ export async function getServerInsights(period = "daily") {
 
     if (data.channelMessages) {
       Object.entries(data.channelMessages).forEach(([cid, info]) => {
+        if (!info || typeof info !== "object") return;
+        if (isExcludedTextChannel(cid, info.name)) return;
         const prev = textChannelTotals.get(cid) || { id: cid, name: info.name || cid, count: 0 };
         prev.count += Number(info.count || 0);
         if (info.name) prev.name = info.name;
@@ -513,11 +588,13 @@ export async function getServerInsights(period = "daily") {
       Object.entries(data.voiceByChannel).forEach(([cid, info]) => {
         if (!info || typeof info !== "object") return;
         if (isExcludedVoiceChannel(cid, info.name)) return;
-        const prev = voiceChannelTotals.get(cid) || { id: cid, name: info.name || cid, seconds: 0, sessions: 0 };
+        const vcName = info.name || cid;
+        const mergeKey = normalizeVoiceChannelKey(vcName);
+        const prev = voiceChannelTotals.get(mergeKey) || { id: mergeKey, name: vcName, seconds: 0, sessions: 0 };
         prev.seconds += Number(info.seconds || 0);
         prev.sessions += Number(info.sessions || 0);
         if (info.name) prev.name = info.name;
-        voiceChannelTotals.set(cid, prev);
+        voiceChannelTotals.set(mergeKey, prev);
       });
     }
 
@@ -599,11 +676,16 @@ export async function getActivityLeaderboards(period = "all", limit = 10) {
       }
     }
 
-    // Favorite text channel
-    let favTextChannel = data.lastChatChannel || "-";
+    // Favorite text channel (excluding ignored text channels)
+    let favTextChannel =
+      data.lastChatChannel && !isExcludedTextChannel(null, data.lastChatChannel)
+        ? data.lastChatChannel
+        : "-";
     let maxText = 0;
     if (data.chatByChannel) {
-      Object.values(data.chatByChannel).forEach((ch) => {
+      Object.entries(data.chatByChannel).forEach(([cid, ch]) => {
+        if (!ch || typeof ch !== "object") return;
+        if (isExcludedTextChannel(cid, ch.name)) return;
         if ((ch.count || 0) > maxText) {
           maxText = ch.count;
           favTextChannel = ch.name || favTextChannel;
@@ -611,19 +693,27 @@ export async function getActivityLeaderboards(period = "all", limit = 10) {
       });
     }
 
-    // Favorite voice channel (excluding ignored channels)
+    // Favorite voice channel (merged by channel name, excluding ignored channels)
     let favVoiceChannel =
       data.lastVoiceChannel && !isExcludedVoiceChannel(null, data.lastVoiceChannel)
         ? data.lastVoiceChannel
         : "-";
     let maxVoice = 0;
     if (data.voiceByChannel) {
+      const mergedMemberVc = new Map();
       Object.entries(data.voiceByChannel).forEach(([cid, ch]) => {
         if (!ch || typeof ch !== "object") return;
         if (isExcludedVoiceChannel(cid, ch.name)) return;
-        if ((ch.seconds || 0) > maxVoice) {
-          maxVoice = ch.seconds;
-          favVoiceChannel = ch.name || favVoiceChannel;
+        const name = ch.name || cid;
+        const key = normalizeVoiceChannelKey(name);
+        const prev = mergedMemberVc.get(key) || { name, seconds: 0 };
+        prev.seconds += Number(ch.seconds || 0);
+        mergedMemberVc.set(key, prev);
+      });
+      mergedMemberVc.forEach((vc) => {
+        if (vc.seconds > maxVoice) {
+          maxVoice = vc.seconds;
+          favVoiceChannel = vc.name || favVoiceChannel;
         }
       });
     }
@@ -732,10 +822,15 @@ export async function getMemberActivity(userId) {
     });
   }
 
-  let favTextChannel = data.lastChatChannel || "-";
+  let favTextChannel =
+    data.lastChatChannel && !isExcludedTextChannel(null, data.lastChatChannel)
+      ? data.lastChatChannel
+      : "-";
   let maxText = 0;
   if (data.chatByChannel) {
-    Object.values(data.chatByChannel).forEach((ch) => {
+    Object.entries(data.chatByChannel).forEach(([cid, ch]) => {
+      if (!ch || typeof ch !== "object") return;
+      if (isExcludedTextChannel(cid, ch.name)) return;
       if ((ch.count || 0) > maxText) {
         maxText = ch.count;
         favTextChannel = ch.name || favTextChannel;
@@ -749,12 +844,20 @@ export async function getMemberActivity(userId) {
       : "-";
   let maxVoice = 0;
   if (data.voiceByChannel) {
+    const mergedMemberVc = new Map();
     Object.entries(data.voiceByChannel).forEach(([cid, ch]) => {
       if (!ch || typeof ch !== "object") return;
       if (isExcludedVoiceChannel(cid, ch.name)) return;
-      if ((ch.seconds || 0) > maxVoice) {
-        maxVoice = ch.seconds;
-        favVoiceChannel = ch.name || favVoiceChannel;
+      const name = ch.name || cid;
+      const key = normalizeVoiceChannelKey(name);
+      const prev = mergedMemberVc.get(key) || { name, seconds: 0 };
+      prev.seconds += Number(ch.seconds || 0);
+      mergedMemberVc.set(key, prev);
+    });
+    mergedMemberVc.forEach((vc) => {
+      if (vc.seconds > maxVoice) {
+        maxVoice = vc.seconds;
+        favVoiceChannel = vc.name || favVoiceChannel;
       }
     });
   }

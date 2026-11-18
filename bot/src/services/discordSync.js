@@ -149,6 +149,8 @@ export async function syncGuildTelemetry(guild, { force = false } = {}) {
       .map((c) => ({
         id: c.id,
         name: c.name,
+        parentId: c.parentId || null,
+        parentName: c.parent?.name || null,
         type: c.type === 5 ? 'announcement' : c.type === 2 ? 'voice' : 'text',
         isSpecial:
           c.name.toLowerCase().includes('pengumuman') ||

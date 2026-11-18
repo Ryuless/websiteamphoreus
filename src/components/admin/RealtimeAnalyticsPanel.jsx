@@ -1,6 +1,10 @@
 import { useState, useMemo } from 'react';
 import { useCosmicData } from '../../context/CosmicDataContext';
-import { isExcludedVoiceChannel } from '../../utils/voiceFilters';
+import {
+  isExcludedVoiceChannel,
+  isExcludedTextChannel,
+  normalizeVoiceChannelKey
+} from '../../utils/voiceFilters';
 import {
   MessageSquare,
   Mic,
@@ -313,13 +317,20 @@ function JoinLeaveBarChart({ data }) {
 }
 
 export default function RealtimeAnalyticsPanel() {
-  const { analyticsDaily, memberActivity } = useCosmicData();
+  const { analyticsDaily, memberActivity, discordMetrics } = useCosmicData();
   const [period, setPeriod] = useState('weekly'); // 'daily' | 'weekly' | 'monthly'
   const [nowMs] = useState(() => new Date().getTime());
 
   const daysCount = period === 'monthly' ? 30 : period === 'weekly' ? 7 : 1;
 
   const analyticsSummary = useMemo(() => {
+    const channelParentMap = new Map();
+    (discordMetrics?.channels || []).forEach((c) => {
+      if (c?.id && c?.parentId) {
+        channelParentMap.set(String(c.id), String(c.parentId));
+      }
+    });
+
     const dateKeys = getLastNDatesFrom(nowMs, daysCount);
     const dailyMap = new Map();
     (analyticsDaily || []).forEach((item) => {
@@ -361,6 +372,7 @@ export default function RealtimeAnalyticsPanel() {
       if (rec.channelMessages) {
         Object.entries(rec.channelMessages).forEach(([cid, info]) => {
           if (!info || typeof info !== 'object') return;
+          if (isExcludedTextChannel(cid, info.name, channelParentMap.get(String(cid)))) return;
           const prev = textChannelsMap.get(cid) || { id: cid, name: info.name || cid, count: 0 };
           prev.count += Number(info.count || 0);
           if (info.name) prev.name = info.name;
@@ -371,14 +383,16 @@ export default function RealtimeAnalyticsPanel() {
         Object.entries(rec.voiceByChannel).forEach(([cid, info]) => {
           if (!info || typeof info !== 'object') return;
           if (isExcludedVoiceChannel(cid, info.name)) return;
-          const prev = voiceChannelsMap.get(cid) || { id: cid, name: info.name || cid, seconds: 0, sessions: 0, lastActiveAt: null };
+          const vcName = info.name || cid;
+          const mergeKey = normalizeVoiceChannelKey(vcName);
+          const prev = voiceChannelsMap.get(mergeKey) || { id: mergeKey, name: vcName, seconds: 0, sessions: 0, lastActiveAt: null };
           prev.seconds += Number(info.seconds || 0);
           prev.sessions += Number(info.sessions || 0);
           if (info.name) prev.name = info.name;
           if (info.lastActiveAt && (!prev.lastActiveAt || info.lastActiveAt > prev.lastActiveAt)) {
             prev.lastActiveAt = info.lastActiveAt;
           }
-          voiceChannelsMap.set(cid, prev);
+          voiceChannelsMap.set(mergeKey, prev);
         });
       }
 
@@ -451,10 +465,15 @@ export default function RealtimeAnalyticsPanel() {
         });
       }
 
-      let favText = m.lastChatChannel || '-';
+      let favText =
+        m.lastChatChannel && !isExcludedTextChannel(null, m.lastChatChannel)
+          ? m.lastChatChannel
+          : '-';
       let maxT = 0;
       if (m.chatByChannel) {
-        Object.values(m.chatByChannel).forEach((ch) => {
+        Object.entries(m.chatByChannel).forEach(([cid, ch]) => {
+          if (!ch || typeof ch !== 'object') return;
+          if (isExcludedTextChannel(cid, ch.name, channelParentMap.get(String(cid)))) return;
           if ((ch.count || 0) > maxT) {
             maxT = ch.count;
             favText = ch.name || favText;
@@ -468,12 +487,20 @@ export default function RealtimeAnalyticsPanel() {
           : '-';
       let maxV = 0;
       if (m.voiceByChannel) {
+        const mergedVc = new Map();
         Object.entries(m.voiceByChannel).forEach(([cid, ch]) => {
           if (!ch || typeof ch !== 'object') return;
           if (isExcludedVoiceChannel(cid, ch.name)) return;
-          if ((ch.seconds || 0) > maxV) {
-            maxV = ch.seconds;
-            favVoice = ch.name || favVoice;
+          const name = ch.name || cid;
+          const key = normalizeVoiceChannelKey(name);
+          const prev = mergedVc.get(key) || { name, seconds: 0 };
+          prev.seconds += Number(ch.seconds || 0);
+          mergedVc.set(key, prev);
+        });
+        mergedVc.forEach((vc) => {
+          if (vc.seconds > maxV) {
+            maxV = vc.seconds;
+            favVoice = vc.name || favVoice;
           }
         });
       }
@@ -505,36 +532,40 @@ export default function RealtimeAnalyticsPanel() {
       .filter((m) => m.periodVoiceSeconds > 0 || m.totalVoiceSeconds > 0)
       .slice(0, 10);
 
-    // Live users per voice channel & recent voice channel history from memberActivity
-    const liveVoiceByChannelId = new Map();
+    // Live users per voice channel (merged by normalized name) & recent voice channel history from memberActivity
+    const liveVoiceByChannelKey = new Map();
     const recentVoiceHistory = [];
     (memberActivity || []).forEach((m) => {
       const validLiveVoice =
         m.inVoiceNow &&
-        m.currentVoiceChannelId &&
+        m.currentVoiceChannel &&
         !isExcludedVoiceChannel(m.currentVoiceChannelId, m.currentVoiceChannel);
       if (validLiveVoice) {
-        liveVoiceByChannelId.set(
-          m.currentVoiceChannelId,
-          (liveVoiceByChannelId.get(m.currentVoiceChannelId) || 0) + 1
-        );
+        const liveKey = normalizeVoiceChannelKey(m.currentVoiceChannel);
+        liveVoiceByChannelKey.set(liveKey, (liveVoiceByChannelKey.get(liveKey) || 0) + 1);
       }
       const chName = validLiveVoice ? m.currentVoiceChannel : m.lastVoiceChannel;
       const chId = validLiveVoice ? m.currentVoiceChannelId : null;
       const ts = m.lastVoiceAt || m.voiceJoinedAt || null;
       if (chName && ts && !isExcludedVoiceChannel(chId, chName)) {
-        const chEntry = m.voiceByChannel
-          ? Object.entries(m.voiceByChannel).find(
-              ([cid, v]) => v && v.name === chName && !isExcludedVoiceChannel(cid, v.name)
-            )?.[1]
-          : null;
+        const targetKey = normalizeVoiceChannelKey(chName);
+        let mergedChannelSec = 0;
+        if (m.voiceByChannel) {
+          Object.entries(m.voiceByChannel).forEach(([cid, v]) => {
+            if (!v || typeof v !== 'object') return;
+            if (isExcludedVoiceChannel(cid, v.name)) return;
+            if (normalizeVoiceChannelKey(v.name || cid) === targetKey) {
+              mergedChannelSec += Number(v.seconds || 0);
+            }
+          });
+        }
         recentVoiceHistory.push({
           userId: m.userId || m.id,
           displayName: m.displayName || m.username || m.id,
           avatarUrl: m.avatarUrl || 'https://cdn.discordapp.com/embed/avatars/0.png',
           channelName: chName,
           inVoiceNow: Boolean(validLiveVoice),
-          channelSeconds: Number(chEntry?.seconds || m.totalVoiceSeconds || 0),
+          channelSeconds: mergedChannelSec || Number(m.totalVoiceSeconds || 0),
           lastVoiceAt: ts
         });
       }
@@ -543,7 +574,7 @@ export default function RealtimeAnalyticsPanel() {
 
     const enrichedVoiceChannels = voiceChannels.map((vc) => ({
       ...vc,
-      liveUsers: liveVoiceByChannelId.get(vc.id) || 0
+      liveUsers: liveVoiceByChannelKey.get(vc.id) || 0
     }));
 
     return {
@@ -566,7 +597,7 @@ export default function RealtimeAnalyticsPanel() {
       topChatMembers,
       topVoiceMembers
     };
-  }, [analyticsDaily, memberActivity, daysCount, nowMs]);
+  }, [analyticsDaily, memberActivity, discordMetrics, daysCount, nowMs]);
 
   const maxVoiceChSec = Math.max(1, ...(analyticsSummary.voiceChannels.map((v) => v.seconds)));
   const maxTextChCnt = Math.max(1, ...(analyticsSummary.topTextChannels.map((c) => c.count)));

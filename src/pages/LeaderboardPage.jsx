@@ -1,7 +1,11 @@
 import { useState, useMemo } from 'react';
 import { useCosmicData } from '../context/CosmicDataContext';
 import { useAuth } from '../context/AuthContext';
-import { isExcludedVoiceChannel } from '../utils/voiceFilters';
+import {
+  isExcludedVoiceChannel,
+  isExcludedTextChannel,
+  normalizeVoiceChannelKey
+} from '../utils/voiceFilters';
 import {
   Trophy,
   MessageSquare,
@@ -40,7 +44,7 @@ function formatDuration(totalSeconds = 0) {
 }
 
 export default function LeaderboardPage() {
-  const { memberActivity } = useCosmicData();
+  const { memberActivity, discordMetrics } = useCosmicData();
   const { discordUser } = useAuth();
 
   const [category, setCategory] = useState('combined'); // 'combined' | 'chat' | 'voice'
@@ -49,6 +53,13 @@ export default function LeaderboardPage() {
   const [nowMs] = useState(() => new Date().getTime());
 
   const rankedList = useMemo(() => {
+    const channelParentMap = new Map();
+    (discordMetrics?.channels || []).forEach((c) => {
+      if (c?.id && c?.parentId) {
+        channelParentMap.set(String(c.id), String(c.parentId));
+      }
+    });
+
     const daysCount = period === 'daily' ? 1 : period === 'weekly' ? 7 : period === 'monthly' ? 30 : null;
     const keySet = daysCount ? new Set(getLastNDatesFrom(nowMs, daysCount)) : null;
 
@@ -71,10 +82,15 @@ export default function LeaderboardPage() {
         }
       }
 
-      let favText = m.lastChatChannel || '-';
+      let favText =
+        m.lastChatChannel && !isExcludedTextChannel(null, m.lastChatChannel)
+          ? m.lastChatChannel
+          : '-';
       let maxT = 0;
       if (m.chatByChannel) {
-        Object.values(m.chatByChannel).forEach((ch) => {
+        Object.entries(m.chatByChannel).forEach(([cid, ch]) => {
+          if (!ch || typeof ch !== 'object') return;
+          if (isExcludedTextChannel(cid, ch.name, channelParentMap.get(String(cid)))) return;
           if ((ch.count || 0) > maxT) {
             maxT = ch.count;
             favText = ch.name || favText;
@@ -88,12 +104,20 @@ export default function LeaderboardPage() {
           : '-';
       let maxV = 0;
       if (m.voiceByChannel) {
+        const mergedVc = new Map();
         Object.entries(m.voiceByChannel).forEach(([cid, ch]) => {
           if (!ch || typeof ch !== 'object') return;
           if (isExcludedVoiceChannel(cid, ch.name)) return;
-          if ((ch.seconds || 0) > maxV) {
-            maxV = ch.seconds;
-            favVoice = ch.name || favVoice;
+          const name = ch.name || cid;
+          const key = normalizeVoiceChannelKey(name);
+          const prev = mergedVc.get(key) || { name, seconds: 0 };
+          prev.seconds += Number(ch.seconds || 0);
+          mergedVc.set(key, prev);
+        });
+        mergedVc.forEach((vc) => {
+          if (vc.seconds > maxV) {
+            maxV = vc.seconds;
+            favVoice = vc.name || favVoice;
           }
         });
       }
@@ -133,7 +157,7 @@ export default function LeaderboardPage() {
     return processed
       .filter((m) => m.combinedScore > 0)
       .sort((a, b) => b.combinedScore - a.combinedScore);
-  }, [memberActivity, category, period, nowMs]);
+  }, [memberActivity, discordMetrics, category, period, nowMs]);
 
   const filteredList = useMemo(() => {
     const withRank = rankedList.map((item, idx) => ({ ...item, rank: idx + 1 }));
