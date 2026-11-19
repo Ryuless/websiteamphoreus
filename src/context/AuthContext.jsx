@@ -6,7 +6,7 @@ import {
   onAuthStateChanged,
   createUserWithEmailAndPassword
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, collection, getDocs } from 'firebase/firestore';
+import { doc, getDoc, collection, getDocs } from 'firebase/firestore';
 import { buildDiscordAuthUrl, fetchDiscordProfile } from '../lib/discordAuth';
 
 const AuthContext = createContext(null);
@@ -228,25 +228,7 @@ export function AuthProvider({ children }) {
       localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(adminSession));
     }
 
-    // Record user login telemetry in Firestore (non-blocking)
-    try {
-      await setDoc(
-        doc(db, 'users', profile.id),
-        {
-          id: profile.id,
-          username: profile.username,
-          displayName: profile.displayName,
-          avatarUrl: profile.avatarUrl,
-          isServerMember: discordSession.isServerMember,
-          isStaff,
-          staffTier: staffRecord?.tier || null,
-          lastLoginAt: new Date().toISOString()
-        },
-        { merge: true }
-      );
-    } catch {
-      // Ignore if Firestore rules restrict public writes to users collection
-    }
+    // User login authenticated securely in localStorage (zero unnecessary Firestore telemetry writes)
 
     return { success: true, user: discordSession, isStaff };
   }, []);

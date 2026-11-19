@@ -12,6 +12,7 @@ import { startScheduler } from "./services/schedulerService.js";
 import { startActionListener } from "./services/actionListener.js";
 import { syncAnnouncementToWebsite } from "./services/announcementBridge.js";
 import { startGameFeedChannelWatcher, handleGameFeedMessage } from "./services/gameFeedSync.js";
+import { startDataRetentionScheduler } from "./services/dataRetentionService.js";
 import {
   recordChatMessage,
   recordMemberJoin,
@@ -114,6 +115,7 @@ client.once("ready", async () => {
   startActionListener(client);
   startGameFeedChannelWatcher();
   startVoiceAnalyticsTracker(client);
+  startDataRetentionScheduler();
 });
 
 // Slash Command Interaction Event

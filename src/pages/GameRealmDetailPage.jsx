@@ -59,9 +59,9 @@ export default function GameRealmDetailPage() {
 
   const feedsForGame = (gameFeeds || [])
     .filter((f) => f.gameId === game.id)
+    .filter((f) => isWithinDays(f.timestamp || f.date, 30))
     .filter((f) => {
       if (timeFilter === '7d') return isWithinDays(f.timestamp || f.date, 7);
-      if (timeFilter === '30d') return isWithinDays(f.timestamp || f.date, 30);
       return true;
     })
     .filter((f) => {

@@ -60,6 +60,18 @@ function unflattenFirestoreDoc(raw) {
   return result;
 }
 
+const RETENTION_30_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+function filterWithin30Days(list, dateField = 'timestamp') {
+  const cutoff = Date.now() - RETENTION_30_DAYS_MS;
+  return (list || []).filter((item) => {
+    if (!item) return false;
+    const val = item[dateField] || item.date || item.createdAt;
+    const ts = new Date(val || 0).getTime();
+    return !isNaN(ts) && ts >= cutoff;
+  });
+}
+
 export function CosmicDataProvider({ children }) {
   // Helper to load cached real data while discarding obsolete legacy dummy items
   const loadLocal = (key, fallback) => {
@@ -125,10 +137,10 @@ export function CosmicDataProvider({ children }) {
   const [agendaList, setAgendaList] = useState(() => loadLocal('agenda', []));
   const [galleryList, setGalleryList] = useState(() => loadLocal('gallery', []));
   const [gamesList, setGamesList] = useState(() => loadLocal('games', []));
-  const [gameFeeds, setGameFeeds] = useState(() => loadLocal('game_feeds', []));
-  const [analyticsDaily, setAnalyticsDaily] = useState(() => loadLocal('analytics_daily', []).map(unflattenFirestoreDoc));
+  const [gameFeeds, setGameFeeds] = useState(() => filterWithin30Days(loadLocal('game_feeds', [])));
+  const [analyticsDaily, setAnalyticsDaily] = useState(() => filterWithin30Days(loadLocal('analytics_daily', []).map(unflattenFirestoreDoc), 'date'));
   const [memberActivity, setMemberActivity] = useState(() => loadLocal('member_activity', []).map(unflattenFirestoreDoc));
-  const [newsList, setNewsList] = useState(() => loadLocal('news', []));
+  const [newsList, setNewsList] = useState(() => filterWithin30Days(loadLocal('news', [])));
   const [botSettings, setBotSettings] = useState(() => loadLocal('bot_settings', {
     welcomeEnabled: true,
     goodbyeEnabled: true,
@@ -189,11 +201,12 @@ export function CosmicDataProvider({ children }) {
         }, (err) => console.warn('Staff listener note:', err))
       );
 
-      // 5. News & Announcements (Real Discord Broadcasts & Admin News)
+      // 5. News & Announcements (Real Discord Broadcasts & Admin News - strictly <= 30 days)
       const newsRef = collection(db, 'announcements');
       unsubs.push(
         onSnapshot(newsRef, (snap) => {
-          const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          const raw = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          const list = filterWithin30Days(raw);
           list.sort((a, b) => new Date(b.timestamp || b.date || 0) - new Date(a.timestamp || a.date || 0));
           setNewsList(list);
           saveLocal('news', list);
@@ -230,11 +243,12 @@ export function CosmicDataProvider({ children }) {
         }, (err) => console.warn('Games listener note:', err))
       );
 
-      // 8b. Game Official Discord Feeds (Realtime Firestore Collection)
+      // 8b. Game Official Discord Feeds (Realtime Firestore Collection - strictly <= 30 days)
       const gameFeedsRef = collection(db, 'game_feeds');
       unsubs.push(
         onSnapshot(gameFeedsRef, (snap) => {
-          const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          const raw = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          const list = filterWithin30Days(raw);
           list.sort((a, b) => new Date(b.timestamp || b.date || 0) - new Date(a.timestamp || a.date || 0));
           setGameFeeds(list);
           saveLocal('game_feeds', list);
@@ -253,11 +267,12 @@ export function CosmicDataProvider({ children }) {
         }, (err) => console.warn('Bot config listener note:', err))
       );
 
-      // 10. Realtime Server Insights Daily Analytics
+      // 10. Realtime Server Insights Daily Analytics (strictly <= 30 days)
       const analyticsRef = collection(db, 'analytics_daily');
       unsubs.push(
         onSnapshot(analyticsRef, (snap) => {
-          const list = snap.docs.map(d => ({ id: d.id, ...unflattenFirestoreDoc(d.data()) }));
+          const raw = snap.docs.map(d => ({ id: d.id, ...unflattenFirestoreDoc(d.data()) }));
+          const list = filterWithin30Days(raw, 'date');
           list.sort((a, b) => (a.date || a.id).localeCompare(b.date || b.id));
           setAnalyticsDaily(list);
           saveLocal('analytics_daily', list);

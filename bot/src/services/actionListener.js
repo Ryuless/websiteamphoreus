@@ -1,10 +1,11 @@
-import { collection, query, where, onSnapshot, doc, updateDoc } from "firebase/firestore";
+import { collection, query, where, onSnapshot, doc, deleteDoc } from "firebase/firestore";
 import { EmbedBuilder } from "discord.js";
 import { db } from "../firebase.js";
 import { buildWelcomePayload } from "./welcomeService.js";
 import { buildGoodbyePayload } from "./goodbyeService.js";
 import { applyPresenceFromConfig } from "./presenceService.js";
 import { syncAllGameFeeds } from "./gameFeedSync.js";
+import { runGlobalDataRetentionMaintenance } from "./dataRetentionService.js";
 
 /**
  * Listens to `discord_actions` from the website Admin Dashboard in realtime.
@@ -35,16 +36,12 @@ export function startActionListener(client) {
 
           try {
             await handleActionExecution(client, actionData);
-            await updateDoc(doc(db, "discord_actions", actionDoc.id), {
-              status: "COMPLETED",
-              executedAt: new Date().toISOString()
-            });
+            // Delete executed action document immediately to keep Firestore zero-bloat
+            await deleteDoc(doc(db, "discord_actions", actionDoc.id)).catch(() => {});
           } catch (err) {
             console.error(`[ActionListener Error] Failed to execute ${actionData.type}:`, err);
-            await updateDoc(doc(db, "discord_actions", actionDoc.id), {
-              status: "FAILED",
-              error: err.message
-            });
+            // Delete failed action document to prevent Firestore hoarding
+            await deleteDoc(doc(db, "discord_actions", actionDoc.id)).catch(() => {});
           }
         }
       }
@@ -198,6 +195,8 @@ async function handleActionExecution(client, action) {
     for (const guild of client.guilds.cache.values()) {
       await syncAllGameFeeds(guild);
     }
+  } else if (type === "TRIGGER_RETENTION_CLEANUP") {
+    await runGlobalDataRetentionMaintenance();
   } else {
     throw new Error(`Unsupported action type: ${type}`);
   }

@@ -4,6 +4,11 @@ import { db } from "../firebase.js";
 // Live cache mapping discordChannelId -> game metadata
 const gameChannelMap = new Map();
 
+// Strict Data Retention Configuration for Game Feeds
+export const MAX_FEED_AGE_DAYS = 30;
+export const MAX_FEED_AGE_MS = MAX_FEED_AGE_DAYS * 24 * 60 * 60 * 1000;
+export const MAX_FEEDS_PER_GAME = 15;
+
 /**
  * Extracts structured announcement data from a Discord message (including followed/forwarded webhook embeds & snapshots).
  */
@@ -135,6 +140,10 @@ export async function handleGameFeedMessage(message, client) {
     // Ignore messages authored by our own Amphoreus Sentinel Bot to avoid loops
     if (client?.user && message.author?.id === client.user.id) return;
 
+    // Filter out messages older than 30 days
+    const msgTime = message.createdTimestamp || (message.createdAt ? new Date(message.createdAt).getTime() : Date.now());
+    if (Date.now() - msgTime > MAX_FEED_AGE_MS) return;
+
     const game = gameChannelMap.get(String(message.channelId));
     if (!game) return;
 
@@ -149,12 +158,62 @@ export async function handleGameFeedMessage(message, client) {
 }
 
 /**
- * Bulk syncs recent official game feed messages (last 25 per configured game channel) into Firestore `game_feeds`.
+ * Purges game feeds older than 30 days and enforces max feeds per game from Firestore.
+ */
+export async function purgeStaleGameFeeds(validGameIds = null) {
+  let purgedCount = 0;
+  try {
+    const existingFeedsSnap = await getDocs(collection(db, "game_feeds"));
+    const byGame = new Map();
+    const now = Date.now();
+    const cutoff = now - MAX_FEED_AGE_MS;
+
+    for (const docSnap of existingFeedsSnap.docs) {
+      const data = docSnap.data();
+      const ts = new Date(data.timestamp || data.date || 0).getTime();
+
+      // Delete if game ID no longer exists or if older than 30 days
+      if ((validGameIds && !validGameIds.has(data.gameId)) || isNaN(ts) || ts < cutoff) {
+        await deleteDoc(doc(db, "game_feeds", docSnap.id));
+        purgedCount++;
+        continue;
+      }
+
+      if (!byGame.has(data.gameId)) byGame.set(data.gameId, []);
+      byGame.get(data.gameId).push({ id: docSnap.id, ts });
+    }
+
+    // Enforce max feeds per game (latest MAX_FEEDS_PER_GAME only)
+    for (const [, list] of byGame.entries()) {
+      if (list.length > MAX_FEEDS_PER_GAME) {
+        list.sort((a, b) => b.ts - a.ts);
+        const toDelete = list.slice(MAX_FEEDS_PER_GAME);
+        for (const item of toDelete) {
+          await deleteDoc(doc(db, "game_feeds", item.id));
+          purgedCount++;
+        }
+      }
+    }
+
+    if (purgedCount > 0) {
+      console.log(`[GameFeed Cleanup] Purged ${purgedCount} stale/excess game feed messages (>30hr atau >${MAX_FEEDS_PER_GAME}/game).`);
+    }
+  } catch (err) {
+    console.warn("[GameFeed Cleanup Note]:", err.message);
+  }
+  return purgedCount;
+}
+
+/**
+ * Bulk syncs recent official game feed messages into Firestore `game_feeds`.
+ * Strictly limited to messages within the last 30 days and max 15 per game channel.
  */
 export async function syncAllGameFeeds(guild) {
   if (!guild) return 0;
 
   let totalSynced = 0;
+  const now = Date.now();
+  const cutoff = now - MAX_FEED_AGE_MS;
 
   try {
     const gamesSnap = await getDocs(collection(db, "games"));
@@ -182,9 +241,15 @@ export async function syncAllGameFeeds(guild) {
       if (!targetChannel || !targetChannel.isTextBased?.()) continue;
 
       try {
-        const fetched = await targetChannel.messages.fetch({ limit: 25 });
+        // Fetch only recent 15 messages (not entire channel history)
+        const fetched = await targetChannel.messages.fetch({ limit: MAX_FEEDS_PER_GAME });
         for (const m of fetched.values()) {
           if (guild.client?.user && m.author?.id === guild.client.user.id) continue;
+
+          // Never insert messages older than 30 days
+          const msgTime = m.createdTimestamp || (m.createdAt ? new Date(m.createdAt).getTime() : 0);
+          if (msgTime < cutoff) continue;
+
           const parsed = parseDiscordGameMessage(m, game, targetChannel.name);
           if (!parsed) continue;
           await setDoc(doc(db, "game_feeds", m.id), parsed, { merge: true });
@@ -195,34 +260,11 @@ export async function syncAllGameFeeds(guild) {
       }
     }
 
-    // Prune stale feeds belonging to deleted games or keeping max 40 per game
-    try {
-      const existingFeedsSnap = await getDocs(collection(db, "game_feeds"));
-      const byGame = new Map();
-      for (const docSnap of existingFeedsSnap.docs) {
-        const data = docSnap.data();
-        if (!validGameIds.has(data.gameId)) {
-          await deleteDoc(doc(db, "game_feeds", docSnap.id));
-          continue;
-        }
-        if (!byGame.has(data.gameId)) byGame.set(data.gameId, []);
-        byGame.get(data.gameId).push({ id: docSnap.id, ts: new Date(data.timestamp || data.date || 0).getTime() });
-      }
-      for (const [, list] of byGame.entries()) {
-        if (list.length > 40) {
-          list.sort((a, b) => b.ts - a.ts);
-          const toDelete = list.slice(40);
-          for (const item of toDelete) {
-            await deleteDoc(doc(db, "game_feeds", item.id));
-          }
-        }
-      }
-    } catch (pruneErr) {
-      console.warn("[GameFeed] Prune note:", pruneErr.message);
-    }
+    // Auto-prune stale feeds (>30 days or beyond limit)
+    await purgeStaleGameFeeds(validGameIds);
 
     if (totalSynced > 0) {
-      console.log(`[GameFeed] Synced ${totalSynced} official game feed messages for guild: ${guild.name}`);
+      console.log(`[GameFeed] Synced ${totalSynced} recent official game feeds (<= 30hr) for guild: ${guild.name}`);
     }
   } catch (err) {
     console.warn("[GameFeed] Bulk sync error:", err.message);

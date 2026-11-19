@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -6,7 +5,7 @@ import {
   EmbedBuilder,
   PermissionFlagsBits
 } from "discord.js";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase.js";
 import { CONFIG } from "../config.js";
 import { requireGodAdmin } from "../utils/adminGuard.js";
@@ -120,41 +119,9 @@ export async function executeDashboard(ctx) {
       });
     }
 
-    // Generate cryptographically secure single-use auto-login token (valid for 3 minutes)
-    const token = `DASH-${crypto.randomBytes(18).toString("hex")}`;
     const avatarUrl = user.displayAvatarURL({ extension: "png", size: 256 });
     const displayName = member?.displayName || user.globalName || user.username;
-    const joinedAt = member?.joinedAt ? member.joinedAt.toISOString() : null;
-    const accountCreatedAt = user.createdAt ? user.createdAt.toISOString() : null;
-
-    const verifiedUser = {
-      id: user.id,
-      uid: `discord:${user.id}`,
-      username: user.username,
-      globalName: user.globalName || user.username,
-      displayName,
-      avatarUrl,
-      joinedAt,
-      accountCreatedAt,
-      isServerMember: Boolean(guild),
-      serverName: guild?.name || "Amphoreus Universe",
-      isStaff: true,
-      staffTier,
-      staffSigil,
-      provider: "discord"
-    };
-
-    await setDoc(doc(db, "discord_login_sessions", token), {
-      code: token,
-      type: "dashboard_magic",
-      mode: "admin",
-      status: "VERIFIED",
-      createdAt: new Date().toISOString(),
-      expiresAt: Date.now() + 3 * 60 * 1000,
-      user: verifiedUser
-    });
-
-    const magicUrl = `${baseUrl}/auth/discord/magic?token=${encodeURIComponent(token)}`;
+    const adminLoginUrl = `${baseUrl}/admin/login`;
     const directUrl = `${baseUrl}/astral-gate/control/overview`;
 
     const embed = new EmbedBuilder()
@@ -166,32 +133,31 @@ export async function executeDashboard(ctx) {
       .setTitle("✦ Gerbang Admin Dashboard Siap Dibuka ✦")
       .setThumbnail(avatarUrl)
       .setDescription(
-        `Halo **${displayName}**! Otoritas Dewan Staff kamu telah diverifikasi.\n\n` +
-        `Klik tombol **Buka Admin Dashboard** di bawah untuk langsung masuk secara otomatis ke panel kendali **Amphoreus Universe**.\n\n` +
-        `*⚠️ Pesan ini hanya terlihat oleh kamu. Tautan auto-login berlaku **3 menit** dan hanya dapat digunakan **1 kali**.*`
+        `Halo **${displayName}**! Otoritas Dewan Staff kamu (**${staffTier}**) telah diverifikasi.\n\n` +
+        `Klik tombol **Buka Admin Dashboard** di bawah untuk langsung menuju panel kendali **Amphoreus Universe** menggunakan otentikasi Discord OAuth2 resmi yang aman tanpa menyimpan kode sesi di database.`
       )
       .addFields(
         { name: "Staff Terverifikasi", value: `\`@${user.username}\``, inline: true },
         { name: "Tingkat Tier", value: `**${staffTier}**`, inline: true },
         { name: "Tujuan", value: "Admin Dashboard", inline: true }
       )
-      .setFooter({ text: "Amphoreus Sentinel Bot • Private Staff Gateway" })
+      .setFooter({ text: "Amphoreus Sentinel Bot • Direct Staff Portal" })
       .setTimestamp();
 
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
-        .setLabel("Buka Admin Dashboard (Auto-Login)")
+        .setLabel("Buka Admin Dashboard")
         .setStyle(ButtonStyle.Link)
         .setEmoji("🚀")
-        .setURL(magicUrl),
+        .setURL(adminLoginUrl),
       new ButtonBuilder()
-        .setLabel("Link Standar Dashboard")
+        .setLabel("Portal Beranda")
         .setStyle(ButtonStyle.Link)
         .setEmoji("🌐")
-        .setURL(directUrl)
+        .setURL(baseUrl)
     );
 
-    console.log(`[Dashboard] Issued private auto-login dashboard link for Staff ${user.tag} (${staffTier})`);
+    console.log(`[Dashboard] Issued direct dashboard portal link for Staff ${user.tag} (${staffTier})`);
     return replyFn({ embeds: [embed], components: [row] });
   } catch (err) {
     console.error("[Dashboard Command Error]:", err);
