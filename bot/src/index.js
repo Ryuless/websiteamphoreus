@@ -22,6 +22,8 @@ import {
 } from "./services/analyticsService.js";
 import { handleCommand, handleInteraction } from "./commands/index.js";
 import { registerSlashCommands } from "./commands/slashDefinitions.js";
+import { doc, setDoc } from "firebase/firestore";
+import { db } from "./firebase.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PID_FILE = path.resolve(__dirname, "../.bot.pid");
@@ -148,6 +150,32 @@ client.on("voiceStateUpdate", async (oldState, newState) => {
 client.on("guildMemberUpdate", async (oldMember, newMember) => {
   console.log(`[Member Update] ${newMember.user.tag} updated in ${newMember.guild.name}`);
   await syncGuildTelemetry(newMember.guild);
+  if (oldMember.displayAvatarURL() !== newMember.displayAvatarURL() || oldMember.displayName !== newMember.displayName) {
+    try {
+      const avatarUrl = newMember.user.displayAvatarURL({ extension: "png", size: 256 });
+      const ref = doc(db, "member_activity", newMember.id);
+      await setDoc(ref, {
+        username: newMember.user.username,
+        displayName: newMember.displayName || newMember.user.globalName || newMember.user.username,
+        avatarUrl
+      }, { merge: true });
+    } catch {}
+  }
+});
+
+// User Avatar & Global Profile Update Event
+client.on("userUpdate", async (oldUser, newUser) => {
+  if (oldUser.avatar !== newUser.avatar || oldUser.username !== newUser.username || oldUser.globalName !== newUser.globalName) {
+    try {
+      const avatarUrl = newUser.displayAvatarURL({ extension: "png", size: 256 });
+      const ref = doc(db, "member_activity", newUser.id);
+      await setDoc(ref, {
+        username: newUser.username,
+        displayName: newUser.globalName || newUser.username,
+        avatarUrl
+      }, { merge: true });
+    } catch {}
+  }
 });
 
 // Message Event (Commands, Analytics, Relay, Announcement Sync, Game Feeds)

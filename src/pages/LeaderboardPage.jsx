@@ -4,7 +4,10 @@ import { useAuth } from '../context/AuthContext';
 import {
   isExcludedVoiceChannel,
   isExcludedTextChannel,
-  normalizeVoiceChannelKey
+  normalizeVoiceChannelKey,
+  isLiveVoiceSessionValid,
+  resolveMemberAvatar,
+  getSanitizedMemberVoice
 } from '../utils/voiceFilters';
 import {
   Trophy,
@@ -64,8 +67,9 @@ export default function LeaderboardPage() {
     const keySet = daysCount ? new Set(getLastNDatesFrom(nowMs, daysCount)) : null;
 
     const processed = (memberActivity || []).map((m) => {
+      const voiceStats = getSanitizedMemberVoice(m);
       let messages = Number(m.totalMessages || 0);
-      let voiceSeconds = Number(m.totalVoiceSeconds || 0);
+      let voiceSeconds = voiceStats.totalVoiceSeconds;
 
       if (keySet) {
         messages = 0;
@@ -75,8 +79,8 @@ export default function LeaderboardPage() {
           });
         }
         voiceSeconds = 0;
-        if (m.dailyVoiceSeconds) {
-          Object.entries(m.dailyVoiceSeconds).forEach(([k, v]) => {
+        if (voiceStats.dailyVoiceSeconds) {
+          Object.entries(voiceStats.dailyVoiceSeconds).forEach(([k, v]) => {
             if (keySet.has(k)) voiceSeconds += Number(v || 0);
           });
         }
@@ -98,14 +102,11 @@ export default function LeaderboardPage() {
         });
       }
 
-      let favVoice =
-        m.lastVoiceChannel && !isExcludedVoiceChannel(null, m.lastVoiceChannel)
-          ? m.lastVoiceChannel
-          : '-';
+      let favVoice = voiceStats.favVoice || '-';
       let maxV = 0;
-      if (m.voiceByChannel) {
+      if (voiceStats.voiceByChannel) {
         const mergedVc = new Map();
-        Object.entries(m.voiceByChannel).forEach(([cid, ch]) => {
+        Object.entries(voiceStats.voiceByChannel).forEach(([cid, ch]) => {
           if (!ch || typeof ch !== 'object') return;
           if (isExcludedVoiceChannel(cid, ch.name)) return;
           const name = ch.name || cid;
@@ -122,9 +123,7 @@ export default function LeaderboardPage() {
         });
       }
 
-      const validLiveVoice =
-        Boolean(m.inVoiceNow && m.currentVoiceChannel) &&
-        !isExcludedVoiceChannel(m.currentVoiceChannelId, m.currentVoiceChannel);
+      const validLiveVoice = isLiveVoiceSessionValid(m, nowMs);
 
       const combinedScore = messages + Math.floor(voiceSeconds / 60) * 2;
 
@@ -132,11 +131,11 @@ export default function LeaderboardPage() {
         userId: m.userId || m.id,
         username: m.username || m.id,
         displayName: m.displayName || m.username || m.id,
-        avatarUrl: m.avatarUrl || 'https://cdn.discordapp.com/embed/avatars/0.png',
+        avatarUrl: resolveMemberAvatar(m.userId || m.id, m.avatarUrl),
         messages,
         voiceSeconds,
         combinedScore,
-        voiceSessions: Number(m.voiceSessions || 0),
+        voiceSessions: voiceStats.voiceSessions,
         favText,
         favVoice,
         inVoiceNow: validLiveVoice,
@@ -349,6 +348,10 @@ export default function LeaderboardPage() {
                       <img
                         src={member.avatarUrl}
                         alt={member.displayName}
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = 'https://cdn.discordapp.com/embed/avatars/0.png';
+                        }}
                         style={{
                           width: idx === 0 ? '88px' : '78px',
                           height: idx === 0 ? '88px' : '78px',
@@ -486,6 +489,10 @@ export default function LeaderboardPage() {
                       <img
                         src={member.avatarUrl}
                         alt={member.displayName}
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = 'https://cdn.discordapp.com/embed/avatars/0.png';
+                        }}
                         style={{
                           width: '44px',
                           height: '44px',

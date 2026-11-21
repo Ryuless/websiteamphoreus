@@ -3,7 +3,10 @@ import { useCosmicData } from '../../context/CosmicDataContext';
 import {
   isExcludedVoiceChannel,
   isExcludedTextChannel,
-  normalizeVoiceChannelKey
+  normalizeVoiceChannelKey,
+  isLiveVoiceSessionValid,
+  resolveMemberAvatar,
+  getSanitizedMemberVoice
 } from '../../utils/voiceFilters';
 import {
   MessageSquare,
@@ -22,7 +25,9 @@ import {
   TrendingUp,
   Award,
   Activity,
-  ArrowRight
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 
 function getWibDateKey(ms) {
@@ -327,8 +332,16 @@ export default function RealtimeAnalyticsPanel() {
   const { analyticsDaily, memberActivity, discordMetrics } = useCosmicData();
   const [activeSubTab, setActiveSubTab] = useState('overview'); // 'overview' | 'live_voice'
   const [period, setPeriod] = useState('weekly'); // 'daily' | 'weekly' | 'monthly'
+  const [chatPage, setChatPage] = useState(1);
+  const [voicePage, setVoicePage] = useState(1);
   const [nowMs] = useState(() => new Date().getTime());
   const [liveNowMs, setLiveNowMs] = useState(() => new Date().getTime());
+
+  const handlePeriodChange = (newPeriod) => {
+    setPeriod(newPeriod);
+    setChatPage(1);
+    setVoicePage(1);
+  };
 
   const daysCount = period === 'monthly' ? 30 : period === 'weekly' ? 7 : 1;
 
@@ -338,8 +351,7 @@ export default function RealtimeAnalyticsPanel() {
     let totalUsers = 0;
 
     (memberActivity || []).forEach((m) => {
-      if (!m?.inVoiceNow || !m?.currentVoiceChannel) return;
-      if (isExcludedVoiceChannel(m.currentVoiceChannelId, m.currentVoiceChannel)) return;
+      if (!isLiveVoiceSessionValid(m, liveNowMs)) return;
 
       const roomKey = String(m.currentVoiceChannelId || normalizeVoiceChannelKey(m.currentVoiceChannel));
       const room = roomsMap.get(roomKey) || {
@@ -361,7 +373,7 @@ export default function RealtimeAnalyticsPanel() {
         userId: m.userId || m.id,
         username: m.username || m.id,
         displayName: m.displayName || m.username || m.id,
-        avatarUrl: m.avatarUrl || 'https://cdn.discordapp.com/embed/avatars/0.png',
+        avatarUrl: resolveMemberAvatar(m.userId || m.id, m.avatarUrl),
         joinedAtMs: validJoinMs,
         joinedAtIso: joinIso,
         voiceMuted: Boolean(m.voiceMuted),
@@ -387,7 +399,7 @@ export default function RealtimeAnalyticsPanel() {
       totalRooms: rooms.length,
       totalUsers
     };
-  }, [memberActivity]);
+  }, [memberActivity, liveNowMs]);
 
   // Tick every 1 second while there are live voice users so active VC timers run realtime
   useEffect(() => {
@@ -521,11 +533,13 @@ export default function RealtimeAnalyticsPanel() {
       .slice(0, 8);
 
     const voiceChannels = Array.from(voiceChannelsMap.values())
+      .filter((vc) => !isExcludedVoiceChannel(vc.id, vc.name))
       .sort((a, b) => b.seconds - a.seconds);
 
     // Member leaderboards for selected period
     const keySet = new Set(dateKeys);
     const computedMembers = (memberActivity || []).map((m) => {
+      const voiceStats = getSanitizedMemberVoice(m);
       let periodMessages = 0;
       if (m.dailyMessages) {
         Object.entries(m.dailyMessages).forEach(([k, v]) => {
@@ -534,8 +548,8 @@ export default function RealtimeAnalyticsPanel() {
       }
 
       let periodVoiceSeconds = 0;
-      if (m.dailyVoiceSeconds) {
-        Object.entries(m.dailyVoiceSeconds).forEach(([k, v]) => {
+      if (voiceStats.dailyVoiceSeconds) {
+        Object.entries(voiceStats.dailyVoiceSeconds).forEach(([k, v]) => {
           if (keySet.has(k)) periodVoiceSeconds += Number(v || 0);
         });
       }
@@ -556,14 +570,11 @@ export default function RealtimeAnalyticsPanel() {
         });
       }
 
-      let favVoice =
-        m.lastVoiceChannel && !isExcludedVoiceChannel(null, m.lastVoiceChannel)
-          ? m.lastVoiceChannel
-          : '-';
+      let favVoice = voiceStats.favVoice || '-';
       let maxV = 0;
-      if (m.voiceByChannel) {
+      if (voiceStats.voiceByChannel) {
         const mergedVc = new Map();
-        Object.entries(m.voiceByChannel).forEach(([cid, ch]) => {
+        Object.entries(voiceStats.voiceByChannel).forEach(([cid, ch]) => {
           if (!ch || typeof ch !== 'object') return;
           if (isExcludedVoiceChannel(cid, ch.name)) return;
           const name = ch.name || cid;
@@ -584,45 +595,49 @@ export default function RealtimeAnalyticsPanel() {
         userId: m.userId || m.id,
         username: m.username || m.id,
         displayName: m.displayName || m.username || m.id,
-        avatarUrl: m.avatarUrl || 'https://cdn.discordapp.com/embed/avatars/0.png',
+        avatarUrl: resolveMemberAvatar(m.userId || m.id, m.avatarUrl),
         periodMessages,
         totalMessages: Number(m.totalMessages || 0),
         periodVoiceSeconds,
-        totalVoiceSeconds: Number(m.totalVoiceSeconds || 0),
-        voiceSessions: Number(m.voiceSessions || 0),
+        totalVoiceSeconds: voiceStats.totalVoiceSeconds,
+        voiceSessions: voiceStats.voiceSessions,
         favText,
         favVoice,
         lastChatAt: m.lastChatAt || null,
-        lastVoiceAt: m.lastVoiceAt || null
+        lastVoiceAt: voiceStats.isReset ? null : (m.lastVoiceAt || null)
       };
     });
 
-    const topChatMembers = [...computedMembers]
+    const sortedChatMembers = [...computedMembers]
       .sort((a, b) => (b.periodMessages - a.periodMessages) || (b.totalMessages - a.totalMessages))
       .filter((m) => m.periodMessages > 0 || m.totalMessages > 0)
-      .slice(0, 10);
+      .map((m, idx) => ({ ...m, rank: idx + 1 }));
 
-    const topVoiceMembers = [...computedMembers]
+    // Dashboard dibatasi Top 50 (5 halaman @ 10 member), rank di atas 50 tetap terdata peringkatnya
+    const topChatMembers = sortedChatMembers.slice(0, 50);
+
+    const sortedVoiceMembers = [...computedMembers]
       .sort((a, b) => (b.periodVoiceSeconds - a.periodVoiceSeconds) || (b.totalVoiceSeconds - a.totalVoiceSeconds))
       .filter((m) => m.periodVoiceSeconds > 0 || m.totalVoiceSeconds > 0)
-      .slice(0, 10);
+      .map((m, idx) => ({ ...m, rank: idx + 1 }));
+
+    // Dashboard dibatasi Top 50 (5 halaman @ 10 member), rank di atas 50 tetap terdata peringkatnya
+    const topVoiceMembers = sortedVoiceMembers.slice(0, 50);
 
     // Live users per voice channel (merged by normalized name) & recent voice channel history from memberActivity
     const liveVoiceByChannelKey = new Map();
     const recentVoiceHistory = [];
     (memberActivity || []).forEach((m) => {
-      const validLiveVoice =
-        m.inVoiceNow &&
-        m.currentVoiceChannel &&
-        !isExcludedVoiceChannel(m.currentVoiceChannelId, m.currentVoiceChannel);
+      const validLiveVoice = isLiveVoiceSessionValid(m, nowMs);
       if (validLiveVoice) {
         const liveKey = normalizeVoiceChannelKey(m.currentVoiceChannel);
         liveVoiceByChannelKey.set(liveKey, (liveVoiceByChannelKey.get(liveKey) || 0) + 1);
       }
       const chName = validLiveVoice ? m.currentVoiceChannel : m.lastVoiceChannel;
       const chId = validLiveVoice ? m.currentVoiceChannelId : null;
-      const ts = m.lastVoiceAt || m.voiceJoinedAt || null;
-      if (chName && ts && !isExcludedVoiceChannel(chId, chName)) {
+      const voiceStats = getSanitizedMemberVoice(m);
+      const ts = voiceStats.isReset ? null : (m.lastVoiceAt || m.voiceJoinedAt || null);
+      if (!voiceStats.isReset && chName && ts && !isExcludedVoiceChannel(chId, chName)) {
         const targetKey = normalizeVoiceChannelKey(chName);
         let mergedChannelSec = 0;
         if (m.voiceByChannel) {
@@ -637,7 +652,7 @@ export default function RealtimeAnalyticsPanel() {
         recentVoiceHistory.push({
           userId: m.userId || m.id,
           displayName: m.displayName || m.username || m.id,
-          avatarUrl: m.avatarUrl || 'https://cdn.discordapp.com/embed/avatars/0.png',
+          avatarUrl: resolveMemberAvatar(m.userId || m.id, m.avatarUrl),
           channelName: chName,
           inVoiceNow: Boolean(validLiveVoice),
           channelSeconds: mergedChannelSec || Number(m.totalVoiceSeconds || 0),
@@ -670,12 +685,27 @@ export default function RealtimeAnalyticsPanel() {
       voiceChannels: enrichedVoiceChannels,
       recentVoiceHistory: recentVoiceHistory.slice(0, 5),
       topChatMembers,
-      topVoiceMembers
+      topVoiceMembers,
+      allRankedChatMembers: sortedChatMembers,
+      allRankedVoiceMembers: sortedVoiceMembers
     };
   }, [analyticsDaily, memberActivity, discordMetrics, daysCount, nowMs]);
 
   const maxVoiceChSec = Math.max(1, ...(analyticsSummary.voiceChannels.map((v) => v.seconds)));
   const maxTextChCnt = Math.max(1, ...(analyticsSummary.topTextChannels.map((c) => c.count)));
+
+  // Pagination Top 50 (10 member per page) untuk Chat & Voice Active Members
+  const chatTotalPages = Math.max(1, Math.ceil(analyticsSummary.topChatMembers.length / 10));
+  const safeChatPage = Math.min(chatPage, chatTotalPages);
+  const displayedChatMembers = analyticsSummary.topChatMembers.slice((safeChatPage - 1) * 10, safeChatPage * 10);
+  const chatStartRank = analyticsSummary.topChatMembers.length > 0 ? (safeChatPage - 1) * 10 + 1 : 0;
+  const chatEndRank = Math.min(safeChatPage * 10, analyticsSummary.topChatMembers.length);
+
+  const voiceTotalPages = Math.max(1, Math.ceil(analyticsSummary.topVoiceMembers.length / 10));
+  const safeVoicePage = Math.min(voicePage, voiceTotalPages);
+  const displayedVoiceMembers = analyticsSummary.topVoiceMembers.slice((safeVoicePage - 1) * 10, safeVoicePage * 10);
+  const voiceStartRank = analyticsSummary.topVoiceMembers.length > 0 ? (safeVoicePage - 1) * 10 + 1 : 0;
+  const voiceEndRank = Math.min(safeVoicePage * 10, analyticsSummary.topVoiceMembers.length);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
@@ -747,7 +777,7 @@ export default function RealtimeAnalyticsPanel() {
                 <button
                   key={opt.id}
                   type="button"
-                  onClick={() => setPeriod(opt.id)}
+                  onClick={() => handlePeriodChange(opt.id)}
                   className={`cosmic-tab-item ${period === opt.id ? 'active' : ''}`}
                   style={{ padding: '0.45rem 0.95rem', fontSize: '0.76rem' }}
                 >
@@ -887,14 +917,18 @@ export default function RealtimeAnalyticsPanel() {
                               borderRadius: 'var(--radius-lg)',
                               background: 'rgba(8, 18, 42, 0.78)',
                               border: '1px solid rgba(52, 211, 153, 0.22)',
-                              flexWrap: 'wrap'
+                              flexWrap: 'nowrap'
                             }}
                           >
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1 }}>
                               <div style={{ position: 'relative', flexShrink: 0 }}>
                                 <img
                                   src={member.avatarUrl}
                                   alt={member.displayName}
+                                  onError={(e) => {
+                                    e.currentTarget.onerror = null;
+                                    e.currentTarget.src = 'https://cdn.discordapp.com/embed/avatars/0.png';
+                                  }}
                                   style={{
                                     width: '40px',
                                     height: '40px',
@@ -917,17 +951,17 @@ export default function RealtimeAnalyticsPanel() {
                                   }}
                                 />
                               </div>
-                              <div style={{ minWidth: 0 }}>
-                                <div style={{ color: '#fff', fontWeight: 700, fontSize: '0.92rem' }}>
+                              <div style={{ minWidth: 0, flex: 1 }}>
+                                <div style={{ color: '#fff', fontWeight: 700, fontSize: '0.92rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                   {member.displayName}
                                 </div>
-                                <div className="font-mono" style={{ fontSize: '0.68rem', color: 'var(--cosmic-text-dim)' }}>
+                                <div className="font-mono" style={{ fontSize: '0.68rem', color: 'var(--cosmic-text-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                   @{member.username} • Total VC: {formatDuration(member.totalVoiceSeconds)}
                                 </div>
                               </div>
                             </div>
 
-                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.35rem' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.35rem', flexShrink: 0 }}>
                               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', justifyContent: 'flex-end' }}>
                                 {member.voiceStreaming && (
                                   <span className="font-mono" style={{ fontSize: '0.64rem', color: '#f472b6', background: 'rgba(244, 114, 182, 0.15)', border: '1px solid rgba(244, 114, 182, 0.45)', borderRadius: '999px', padding: '0.12rem 0.45rem', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
@@ -1211,6 +1245,10 @@ export default function RealtimeAnalyticsPanel() {
                         <img
                           src={item.avatarUrl}
                           alt={item.displayName}
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = 'https://cdn.discordapp.com/embed/avatars/0.png';
+                          }}
                           style={{ width: '24px', height: '24px', borderRadius: '50%', objectFit: 'cover' }}
                         />
                         <div className="font-mono" style={{ fontSize: '0.72rem', color: '#e2e8f0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -1269,11 +1307,31 @@ export default function RealtimeAnalyticsPanel() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.75rem' }}>
         {/* Most Chat Active Members */}
         <div className="astral-frame">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.25rem' }}>
-            <Award size={18} color="var(--cosmic-cyan-bright)" />
-            <h3 className="font-serif" style={{ fontSize: '1.22rem', color: '#fff', fontWeight: 800 }}>
-              Most Chat Active Members (Detail)
-            </h3>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <Award size={18} color="var(--cosmic-cyan-bright)" />
+              <h3 className="font-serif" style={{ fontSize: '1.22rem', color: '#fff', fontWeight: 800 }}>
+                Most Chat Active Members (Detail)
+              </h3>
+            </div>
+            {analyticsSummary.topChatMembers.length > 0 && (
+              <span
+                className="font-mono"
+                style={{
+                  fontSize: '0.7rem',
+                  fontWeight: 600,
+                  padding: '0.2rem 0.6rem',
+                  borderRadius: 'var(--radius-pill)',
+                  background: 'rgba(56, 189, 248, 0.1)',
+                  color: 'var(--cosmic-cyan-bright)',
+                  border: '1px solid rgba(56, 189, 248, 0.25)'
+                }}
+              >
+                {chatTotalPages > 1
+                  ? `Halaman ${safeChatPage} / ${chatTotalPages} • Top 50`
+                  : `Top 50 (${analyticsSummary.topChatMembers.length} Member)`}
+              </span>
+            )}
           </div>
 
           {analyticsSummary.topChatMembers.length === 0 ? (
@@ -1281,59 +1339,210 @@ export default function RealtimeAnalyticsPanel() {
               Belum ada aktivitas chat member tercatat.
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {analyticsSummary.topChatMembers.map((m, idx) => (
+            <>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                {displayedChatMembers.map((m) => (
+                  <div
+                    key={m.userId}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.85rem',
+                      padding: '0.8rem 1rem',
+                      borderRadius: 'var(--radius-lg)',
+                      background: 'rgba(8, 16, 40, 0.72)',
+                      border: m.rank === 1 ? '1px solid var(--cosmic-border-gold)' : '1px solid var(--cosmic-border-dim)',
+                      flexWrap: 'nowrap'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1 }}>
+                      <span
+                        className="font-mono"
+                        style={{
+                          fontSize: '0.85rem',
+                          fontWeight: 800,
+                          color: m.rank === 1 ? 'var(--cosmic-gold-bright)' : 'var(--cosmic-cyan-bright)',
+                          minWidth: '28px',
+                          flexShrink: 0
+                        }}
+                      >
+                        #{m.rank}
+                      </span>
+                      <img
+                        src={m.avatarUrl}
+                        alt={m.displayName}
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = 'https://cdn.discordapp.com/embed/avatars/0.png';
+                        }}
+                        style={{
+                          width: '38px',
+                          height: '38px',
+                          borderRadius: '50%',
+                          objectFit: 'cover',
+                          border: m.rank === 1 ? '1.5px solid var(--cosmic-gold)' : '1.5px solid var(--cosmic-cyan)',
+                          flexShrink: 0
+                        }}
+                      />
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div
+                          style={{
+                            color: '#fff',
+                            fontWeight: 700,
+                            fontSize: '0.92rem',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          {m.displayName}
+                        </div>
+                        <div
+                          className="font-mono"
+                          style={{
+                            fontSize: '0.7rem',
+                            color: 'var(--cosmic-text-dim)',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap'
+                          }}
+                          title={`@${m.username} • Fav: #${m.favText}`}
+                        >
+                          @{m.username} • Fav: #{m.favText}
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right', flexShrink: 0, whiteSpace: 'nowrap' }}>
+                      <div className="font-mono" style={{ fontSize: '0.88rem', color: 'var(--cosmic-cyan-bright)', fontWeight: 800 }}>
+                        {m.periodMessages.toLocaleString('id-ID')} chat
+                      </div>
+                      <div className="font-mono" style={{ fontSize: '0.68rem', color: 'var(--cosmic-text-muted)' }}>
+                        Total: {m.totalMessages.toLocaleString('id-ID')}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {chatTotalPages > 1 && (
                 <div
-                  key={m.userId}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    gap: '0.85rem',
-                    padding: '0.8rem 1rem',
-                    borderRadius: 'var(--radius-lg)',
-                    background: 'rgba(8, 16, 40, 0.72)',
-                    border: idx === 0 ? '1px solid var(--cosmic-border-gold)' : '1px solid var(--cosmic-border-dim)',
-                    flexWrap: 'wrap'
+                    marginTop: '1.25rem',
+                    paddingTop: '0.9rem',
+                    borderTop: '1px solid rgba(148, 163, 184, 0.12)',
+                    flexWrap: 'wrap',
+                    gap: '0.6rem'
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
-                    <span className="font-mono" style={{ fontSize: '0.85rem', fontWeight: 800, color: idx === 0 ? 'var(--cosmic-gold-bright)' : 'var(--cosmic-cyan-bright)', width: '24px' }}>
-                      #{idx + 1}
-                    </span>
-                    <img
-                      src={m.avatarUrl}
-                      alt={m.displayName}
-                      style={{ width: '38px', height: '38px', borderRadius: '50%', objectFit: 'cover', border: '1.5px solid var(--cosmic-cyan)' }}
-                    />
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ color: '#fff', fontWeight: 700, fontSize: '0.92rem' }}>{m.displayName}</div>
-                      <div className="font-mono" style={{ fontSize: '0.7rem', color: 'var(--cosmic-text-dim)' }}>
-                        @{m.username} • Fav: #{m.favText}
-                      </div>
-                    </div>
+                  <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--cosmic-text-muted)' }}>
+                    Menampilkan #{chatStartRank} - #{chatEndRank} dari {analyticsSummary.topChatMembers.length} member
                   </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div className="font-mono" style={{ fontSize: '0.88rem', color: 'var(--cosmic-cyan-bright)', fontWeight: 800 }}>
-                      {m.periodMessages.toLocaleString('id-ID')} chat
-                    </div>
-                    <div className="font-mono" style={{ fontSize: '0.68rem', color: 'var(--cosmic-text-muted)' }}>
-                      Total: {m.totalMessages.toLocaleString('id-ID')}
-                    </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <button
+                      type="button"
+                      disabled={safeChatPage === 1}
+                      onClick={() => setChatPage((p) => Math.max(1, p - 1))}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: '30px',
+                        height: '30px',
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'rgba(15, 23, 42, 0.65)',
+                        border: '1px solid var(--cosmic-border-dim)',
+                        color: safeChatPage === 1 ? 'rgba(148, 163, 184, 0.3)' : 'var(--cosmic-text-bright)',
+                        cursor: safeChatPage === 1 ? 'not-allowed' : 'pointer',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Halaman Sebelumnya"
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
+
+                    {Array.from({ length: chatTotalPages }, (_, i) => i + 1).map((pageNum) => (
+                      <button
+                        key={pageNum}
+                        type="button"
+                        onClick={() => setChatPage(pageNum)}
+                        className="font-mono"
+                        style={{
+                          minWidth: '30px',
+                          height: '30px',
+                          padding: '0 0.4rem',
+                          borderRadius: 'var(--radius-sm)',
+                          fontSize: '0.75rem',
+                          fontWeight: safeChatPage === pageNum ? 700 : 500,
+                          background: safeChatPage === pageNum ? 'var(--cosmic-cyan-bright)' : 'rgba(15, 23, 42, 0.65)',
+                          color: safeChatPage === pageNum ? '#030712' : 'var(--cosmic-text-dim)',
+                          border: safeChatPage === pageNum ? '1px solid var(--cosmic-cyan-bright)' : '1px solid var(--cosmic-border-dim)',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        {pageNum}
+                      </button>
+                    ))}
+
+                    <button
+                      type="button"
+                      disabled={safeChatPage === chatTotalPages}
+                      onClick={() => setChatPage((p) => Math.min(chatTotalPages, p + 1))}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: '30px',
+                        height: '30px',
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'rgba(15, 23, 42, 0.65)',
+                        border: '1px solid var(--cosmic-border-dim)',
+                        color: safeChatPage === chatTotalPages ? 'rgba(148, 163, 184, 0.3)' : 'var(--cosmic-text-bright)',
+                        cursor: safeChatPage === chatTotalPages ? 'not-allowed' : 'pointer',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Halaman Berikutnya"
+                    >
+                      <ChevronRight size={16} />
+                    </button>
                   </div>
                 </div>
-              ))}
-            </div>
+              )}
+            </>
           )}
         </div>
 
         {/* Most Voice Active Members */}
         <div className="astral-frame astral-frame-gold">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.25rem' }}>
-            <Mic size={18} color="var(--cosmic-gold-bright)" />
-            <h3 className="font-serif" style={{ fontSize: '1.22rem', color: '#fff', fontWeight: 800 }}>
-              Most Voice Active Members (Detail)
-            </h3>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <Mic size={18} color="var(--cosmic-gold-bright)" />
+              <h3 className="font-serif" style={{ fontSize: '1.22rem', color: '#fff', fontWeight: 800 }}>
+                Most Voice Active Members (Detail)
+              </h3>
+            </div>
+            {analyticsSummary.topVoiceMembers.length > 0 && (
+              <span
+                className="font-mono"
+                style={{
+                  fontSize: '0.7rem',
+                  fontWeight: 600,
+                  padding: '0.2rem 0.6rem',
+                  borderRadius: 'var(--radius-pill)',
+                  background: 'rgba(234, 179, 8, 0.1)',
+                  color: 'var(--cosmic-gold-bright)',
+                  border: '1px solid rgba(234, 179, 8, 0.25)'
+                }}
+              >
+                {voiceTotalPages > 1
+                  ? `Halaman ${safeVoicePage} / ${voiceTotalPages} • Top 50`
+                  : `Top 50 (${analyticsSummary.topVoiceMembers.length} Member)`}
+              </span>
+            )}
           </div>
 
           {analyticsSummary.topVoiceMembers.length === 0 ? (
@@ -1341,49 +1550,180 @@ export default function RealtimeAnalyticsPanel() {
               Belum ada aktivitas voice member tercatat.
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {analyticsSummary.topVoiceMembers.map((m, idx) => (
+            <>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                {displayedVoiceMembers.map((m) => (
+                  <div
+                    key={m.userId}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.85rem',
+                      padding: '0.8rem 1rem',
+                      borderRadius: 'var(--radius-lg)',
+                      background: 'rgba(12, 18, 42, 0.78)',
+                      border: m.rank === 1 ? '1px solid var(--cosmic-border-gold)' : '1px solid var(--cosmic-border-dim)',
+                      flexWrap: 'nowrap'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1 }}>
+                      <span
+                        className="font-mono"
+                        style={{
+                          fontSize: '0.85rem',
+                          fontWeight: 800,
+                          color: m.rank === 1 ? 'var(--cosmic-gold-bright)' : '#e9d5ff',
+                          minWidth: '28px',
+                          flexShrink: 0
+                        }}
+                      >
+                        #{m.rank}
+                      </span>
+                      <img
+                        src={m.avatarUrl}
+                        alt={m.displayName}
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = 'https://cdn.discordapp.com/embed/avatars/0.png';
+                        }}
+                        style={{
+                          width: '38px',
+                          height: '38px',
+                          borderRadius: '50%',
+                          objectFit: 'cover',
+                          border: m.rank === 1 ? '1.5px solid var(--cosmic-gold-bright)' : '1.5px solid var(--cosmic-gold)',
+                          flexShrink: 0
+                        }}
+                      />
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div
+                          style={{
+                            color: '#fff',
+                            fontWeight: 700,
+                            fontSize: '0.92rem',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          {m.displayName}
+                        </div>
+                        <div
+                          className="font-mono"
+                          style={{
+                            fontSize: '0.7rem',
+                            color: 'var(--cosmic-text-dim)',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap'
+                          }}
+                          title={`@${m.username} • ${m.voiceSessions} sesi • VC: ${m.favVoice}`}
+                        >
+                          @{m.username} • {m.voiceSessions} sesi • VC: {m.favVoice}
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right', flexShrink: 0, whiteSpace: 'nowrap' }}>
+                      <div className="font-mono" style={{ fontSize: '0.88rem', color: 'var(--cosmic-gold-bright)', fontWeight: 800 }}>
+                        {formatDuration(m.periodVoiceSeconds)}
+                      </div>
+                      <div className="font-mono" style={{ fontSize: '0.68rem', color: 'var(--cosmic-text-muted)' }}>
+                        Total: {formatDuration(m.totalVoiceSeconds)}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {voiceTotalPages > 1 && (
                 <div
-                  key={m.userId}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    gap: '0.85rem',
-                    padding: '0.8rem 1rem',
-                    borderRadius: 'var(--radius-lg)',
-                    background: 'rgba(12, 18, 42, 0.78)',
-                    border: idx === 0 ? '1px solid var(--cosmic-border-gold)' : '1px solid var(--cosmic-border-dim)',
-                    flexWrap: 'wrap'
+                    marginTop: '1.25rem',
+                    paddingTop: '0.9rem',
+                    borderTop: '1px solid rgba(148, 163, 184, 0.12)',
+                    flexWrap: 'wrap',
+                    gap: '0.6rem'
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
-                    <span className="font-mono" style={{ fontSize: '0.85rem', fontWeight: 800, color: idx === 0 ? 'var(--cosmic-gold-bright)' : '#e9d5ff', width: '24px' }}>
-                      #{idx + 1}
-                    </span>
-                    <img
-                      src={m.avatarUrl}
-                      alt={m.displayName}
-                      style={{ width: '38px', height: '38px', borderRadius: '50%', objectFit: 'cover', border: '1.5px solid var(--cosmic-gold)' }}
-                    />
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ color: '#fff', fontWeight: 700, fontSize: '0.92rem' }}>{m.displayName}</div>
-                      <div className="font-mono" style={{ fontSize: '0.7rem', color: 'var(--cosmic-text-dim)' }}>
-                        @{m.username} • {m.voiceSessions} sesi • VC: {m.favVoice}
-                      </div>
-                    </div>
+                  <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--cosmic-text-muted)' }}>
+                    Menampilkan #{voiceStartRank} - #{voiceEndRank} dari {analyticsSummary.topVoiceMembers.length} member
                   </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div className="font-mono" style={{ fontSize: '0.88rem', color: 'var(--cosmic-gold-bright)', fontWeight: 800 }}>
-                      {formatDuration(m.periodVoiceSeconds)}
-                    </div>
-                    <div className="font-mono" style={{ fontSize: '0.68rem', color: 'var(--cosmic-text-muted)' }}>
-                      Total: {formatDuration(m.totalVoiceSeconds)}
-                    </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <button
+                      type="button"
+                      disabled={safeVoicePage === 1}
+                      onClick={() => setVoicePage((p) => Math.max(1, p - 1))}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: '30px',
+                        height: '30px',
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'rgba(15, 23, 42, 0.65)',
+                        border: '1px solid var(--cosmic-border-dim)',
+                        color: safeVoicePage === 1 ? 'rgba(148, 163, 184, 0.3)' : 'var(--cosmic-text-bright)',
+                        cursor: safeVoicePage === 1 ? 'not-allowed' : 'pointer',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Halaman Sebelumnya"
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
+
+                    {Array.from({ length: voiceTotalPages }, (_, i) => i + 1).map((pageNum) => (
+                      <button
+                        key={pageNum}
+                        type="button"
+                        onClick={() => setVoicePage(pageNum)}
+                        className="font-mono"
+                        style={{
+                          minWidth: '30px',
+                          height: '30px',
+                          padding: '0 0.4rem',
+                          borderRadius: 'var(--radius-sm)',
+                          fontSize: '0.75rem',
+                          fontWeight: safeVoicePage === pageNum ? 700 : 500,
+                          background: safeVoicePage === pageNum ? 'var(--cosmic-gold-bright)' : 'rgba(15, 23, 42, 0.65)',
+                          color: safeVoicePage === pageNum ? '#030712' : 'var(--cosmic-text-dim)',
+                          border: safeVoicePage === pageNum ? '1px solid var(--cosmic-gold-bright)' : '1px solid var(--cosmic-border-dim)',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        {pageNum}
+                      </button>
+                    ))}
+
+                    <button
+                      type="button"
+                      disabled={safeVoicePage === voiceTotalPages}
+                      onClick={() => setVoicePage((p) => Math.min(voiceTotalPages, p + 1))}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: '30px',
+                        height: '30px',
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'rgba(15, 23, 42, 0.65)',
+                        border: '1px solid var(--cosmic-border-dim)',
+                        color: safeVoicePage === voiceTotalPages ? 'rgba(148, 163, 184, 0.3)' : 'var(--cosmic-text-bright)',
+                        cursor: safeVoicePage === voiceTotalPages ? 'not-allowed' : 'pointer',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Halaman Berikutnya"
+                    >
+                      <ChevronRight size={16} />
+                    </button>
                   </div>
                 </div>
-              ))}
-            </div>
+              )}
+            </>
           )}
         </div>
       </div>

@@ -135,6 +135,23 @@ export async function compactMemberActivity() {
         }
       }
 
+      // Auto-clear stuck ghost inVoiceNow flag if no heartbeat for > 30 minutes
+      if (data.inVoiceNow) {
+        const lastVoiceIso = data.lastVoiceAt || data.updatedAt || data.voiceJoinedAt;
+        const lastVoiceMs = lastVoiceIso ? Date.parse(lastVoiceIso) : NaN;
+        const thirtyMinsAgo = Date.now() - 30 * 60 * 1000;
+        if (isNaN(lastVoiceMs) || lastVoiceMs < thirtyMinsAgo) {
+          updates.inVoiceNow = false;
+          updates.currentVoiceChannel = null;
+          updates.currentVoiceChannelId = null;
+          updates.voiceMuted = false;
+          updates.voiceDeafened = false;
+          updates.voiceStreaming = false;
+          updates.voiceVideo = false;
+          hasChanges = true;
+        }
+      }
+
       if (hasChanges) {
         await updateDoc(doc(db, "member_activity", d.id), updates).catch(() => {});
         updatedDocs++;

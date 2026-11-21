@@ -21,7 +21,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useCosmicData } from '../../context/CosmicDataContext';
 import { useTheme } from '../../context/ThemeContext';
-import { isExcludedVoiceChannel } from '../../utils/voiceFilters';
+import { isLiveVoiceSessionValid } from '../../utils/voiceFilters';
 import DiscordLoginModal from '../common/DiscordLoginModal';
 
 function DiscordLogo({ size = 16 }) {
@@ -50,6 +50,7 @@ export default function Navbar() {
   const { discordUser, currentUser, logoutDiscord, logout } = useAuth();
   const { memberActivity } = useCosmicData();
   const { isLight, toggleTheme } = useTheme();
+  const [nowMs] = useState(() => Date.now());
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -180,11 +181,7 @@ export default function Navbar() {
 
   const userTotalChat = myActivity?.totalMessages || 0;
   const userTotalVoiceSecs = myActivity?.totalVoiceSeconds || 0;
-  const isJoinedVoice = Boolean(
-    myActivity?.inVoiceNow &&
-      myActivity?.currentVoiceChannel &&
-      !isExcludedVoiceChannel(myActivity?.currentVoiceChannelId, myActivity?.currentVoiceChannel)
-  );
+  const isJoinedVoice = isLiveVoiceSessionValid(myActivity, nowMs);
 
   return (
     <nav className="astral-nav">

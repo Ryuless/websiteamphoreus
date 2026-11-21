@@ -8,7 +8,8 @@ import DiscordLoginModal from '../components/common/DiscordLoginModal';
 import {
   isExcludedVoiceChannel,
   isExcludedTextChannel,
-  normalizeVoiceChannelKey
+  normalizeVoiceChannelKey,
+  isLiveVoiceSessionValid
 } from '../utils/voiceFilters';
 import {
   User,
@@ -467,14 +468,7 @@ export default function UserProfilePage() {
     };
   }, [memberActivity, discordMetrics, activeAccount, nowMs]);
 
-  const isJoinedVoice = Boolean(
-    profileStats.record?.inVoiceNow &&
-      profileStats.record?.currentVoiceChannel &&
-      !isExcludedVoiceChannel(
-        profileStats.record?.currentVoiceChannelId,
-        profileStats.record?.currentVoiceChannel
-      )
-  );
+  const isJoinedVoice = isLiveVoiceSessionValid(profileStats.record, nowMs);
 
   // Live session timer when user is currently in voice
   useEffect(() => {
@@ -872,6 +866,10 @@ export default function UserProfilePage() {
                   src={activeAccount.avatarUrl}
                   alt={activeAccount.displayName}
                   className="user-profile-avatar"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = 'https://cdn.discordapp.com/embed/avatars/0.png';
+                  }}
                   style={{
                     width: '112px',
                     height: '112px',

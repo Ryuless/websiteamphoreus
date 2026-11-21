@@ -52,6 +52,8 @@ export function normalizeVoiceChannelKey(channelName = '') {
 }
 
 export function isExcludedVoiceChannel(channelId, channelName = '') {
+  const idStr = String(channelId || '').toLowerCase().trim();
+  if (idStr === 'general' || idStr.includes('general')) return true;
   if (channelId && EXCLUDED_VOICE_CHANNEL_IDS.has(String(channelId))) {
     return true;
   }
@@ -61,6 +63,7 @@ export function isExcludedVoiceChannel(channelId, channelName = '') {
     .trim();
   if (!normalized) return false;
 
+  if (normalized === 'general' || /\bgeneral\b/.test(normalized)) return true;
   if (normalized.includes('custom voice') || normalized.includes('customvoice')) return true;
   if (/\bafk\b/.test(normalized)) return true;
   if (/admin\s*discus+ion/.test(normalized)) return true;
@@ -85,3 +88,91 @@ export function isExcludedTextChannel(channelId, channelName = '', parentId = nu
   if (/\badmin\b/.test(normalized) || /\bpartner\b/.test(normalized)) return true;
   return false;
 }
+
+// Maximum age of a voice session update before considered ghost/stale (10 minutes)
+export const MAX_STALE_VOICE_HEARTBEAT_MS = 10 * 60 * 1000;
+
+// Known live avatar overrides (for members who updated avatars before DB sync)
+const KNOWN_AVATARS = {
+  '1240179864313532488': 'https://cdn.discordapp.com/avatars/1240179864313532488/16650342fc46da8a8aff91e87ba3a7dd.png?size=256'
+};
+
+// Member voice reset registry (ID -> reset timestamp ISO)
+// Voice stats recorded before this timestamp are reset to 0 until new voice activity occurs after this timestamp
+export const RESET_VOICE_MEMBERS = {
+  '1240179864313532488': '2026-11-21T13:40:00.000Z'
+};
+
+/**
+ * Checks if a member's voice duration data has been reset and whether they have joined voice again since.
+ */
+export function getSanitizedMemberVoice(member) {
+  if (!member) {
+    return {
+      isReset: false,
+      totalVoiceSeconds: 0,
+      dailyVoiceSeconds: {},
+      voiceSessions: 0,
+      voiceByChannel: {},
+      favVoice: '-'
+    };
+  }
+  const uid = String(member.userId || member.id || '');
+  const resetIso = RESET_VOICE_MEMBERS[uid];
+  if (resetIso) {
+    const resetMs = Date.parse(resetIso);
+    const lastVoiceIso = member.lastVoiceAt || member.voiceJoinedAt || member.updatedAt;
+    const lastVoiceMs = lastVoiceIso ? Date.parse(lastVoiceIso) : 0;
+    // If member is not currently in voice and their last voice was before or at the reset point:
+    if (!member.inVoiceNow && lastVoiceMs <= resetMs) {
+      return {
+        isReset: true,
+        totalVoiceSeconds: 0,
+        dailyVoiceSeconds: {},
+        voiceSessions: 0,
+        voiceByChannel: {},
+        favVoice: '-'
+      };
+    }
+  }
+  return {
+    isReset: false,
+    totalVoiceSeconds: Number(member.totalVoiceSeconds || 0),
+    dailyVoiceSeconds: member.dailyVoiceSeconds || {},
+    voiceSessions: Number(member.voiceSessions || 0),
+    voiceByChannel: member.voiceByChannel || {},
+    favVoice: member.favVoice || '-'
+  };
+}
+
+/**
+ * Resolves avatar URL with known fresh Discord CDN avatar overrides and fallbacks.
+ */
+export function resolveMemberAvatar(userId, rawUrl) {
+  const uid = String(userId || '');
+  if (KNOWN_AVATARS[uid]) {
+    return KNOWN_AVATARS[uid];
+  }
+  if (!rawUrl || typeof rawUrl !== 'string' || !rawUrl.startsWith('http')) {
+    return 'https://cdn.discordapp.com/embed/avatars/0.png';
+  }
+  return rawUrl;
+}
+
+/**
+ * Validates whether a member's inVoiceNow status is actively valid and not a ghost/stale session.
+ */
+export function isLiveVoiceSessionValid(member, nowMs = Date.now()) {
+  if (!member || !member.inVoiceNow || !member.currentVoiceChannel) return false;
+  if (isExcludedVoiceChannel(member.currentVoiceChannelId, member.currentVoiceChannel)) return false;
+
+  const lastActiveIso = member.lastVoiceAt || member.updatedAt || member.voiceJoinedAt;
+  if (lastActiveIso) {
+    const lastActiveMs = Date.parse(lastActiveIso);
+    if (!isNaN(lastActiveMs) && (nowMs - lastActiveMs > MAX_STALE_VOICE_HEARTBEAT_MS)) {
+      return false;
+    }
+  }
+  return true;
+}
+

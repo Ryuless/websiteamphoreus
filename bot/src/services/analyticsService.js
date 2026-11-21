@@ -26,11 +26,15 @@ export function isExcludedVoiceChannel(channelId, channelName = "", guildAfkChan
   if (channelId && EXCLUDED_VOICE_CHANNEL_IDS.has(String(channelId))) {
     return true;
   }
+  const idStr = String(channelId || "").toLowerCase().trim();
+  if (idStr === "general" || idStr.includes("general")) return true;
+
   const normalized = String(channelName || "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
   if (!normalized) return false;
+  if (normalized === "general" || /\bgeneral\b/.test(normalized)) return true;
   if (normalized.includes("custom voice") || normalized.includes("customvoice")) return true;
   if (/\bafk\b/.test(normalized)) return true;
   if (/admin\s*discus+ion/.test(normalized)) return true;
@@ -559,29 +563,104 @@ export function startVoiceAnalyticsTracker(client) {
     });
   }
 
-  // Clear any stale inVoiceNow flags from previous bot run for users no longer in VC
-  getDocs(collection(db, "member_activity"))
-    .then((snap) => {
-      snap.docs.forEach((d) => {
-        if (d.data().inVoiceNow && !liveUserIds.has(d.id)) {
-          setDoc(
-            doc(db, "member_activity", d.id),
-            { inVoiceNow: false, currentVoiceChannel: null, currentVoiceChannelId: null },
-            { merge: true }
-          ).catch(() => {});
-        }
-      });
-    })
-    .catch(() => {});
-
   console.log(`[Analytics] Voice tracker initialized (${activeVoiceSessions.size} active voice session(s)).`);
 
-  // Flush active voice sessions every 2 minutes for realtime dashboard charts
+  // Run initial voice reconciliation
+  reconcileLiveVoiceSessions(client).catch(() => {});
+
+  // Flush active voice sessions and auto-reconcile ghost sessions every 2 minutes
   setInterval(async () => {
-    for (const session of activeVoiceSessions.values()) {
-      await flushVoiceSession(session, { countSession: false, leaving: false });
-    }
+    await reconcileLiveVoiceSessions(client);
   }, 2 * 60 * 1000);
+}
+
+/**
+ * Scans live Discord voice states and reconciles both in-memory sessions and Firestore records.
+ * Clears any orphan or ghost sessions where inVoiceNow is stuck.
+ */
+export async function reconcileLiveVoiceSessions(client) {
+  try {
+    const liveUserMap = new Map();
+
+    for (const guild of client.guilds.cache.values()) {
+      guild.voiceStates.cache.forEach((vs) => {
+        if (!vs.channel || vs.member?.user?.bot) return;
+        if (isExcludedVoiceChannel(vs.channel.id, vs.channel.name, guild.afkChannelId)) return;
+        liveUserMap.set(vs.id, {
+          userId: vs.id,
+          guildId: guild.id,
+          channelId: vs.channel.id,
+          channelName: vs.channel.name,
+          voiceMuted: Boolean(vs.selfMute || vs.serverMute),
+          voiceDeafened: Boolean(vs.selfDeaf || vs.serverDeaf),
+          voiceStreaming: Boolean(vs.streaming),
+          voiceVideo: Boolean(vs.selfVideo)
+        });
+      });
+    }
+
+    // 1. Flush & update or close in-memory activeVoiceSessions
+    for (const [userId, session] of activeVoiceSessions.entries()) {
+      const live = liveUserMap.get(userId);
+      if (!live || live.channelId !== session.channelId) {
+        console.log(`[Analytics] Auto-closing orphan in-memory voice session for user ${userId} (${session.displayName})`);
+        await flushVoiceSession(session, { countSession: false, leaving: true });
+        activeVoiceSessions.delete(userId);
+      } else {
+        session.voiceMuted = live.voiceMuted;
+        session.voiceDeafened = live.voiceDeafened;
+        session.voiceStreaming = live.voiceStreaming;
+        session.voiceVideo = live.voiceVideo;
+        await flushVoiceSession(session, { countSession: false, leaving: false });
+      }
+    }
+
+    // 2. Clear any stale inVoiceNow flags in Firestore for users no longer in any Discord voice channel
+    const snap = await getDocs(collection(db, "member_activity"));
+    for (const d of snap.docs) {
+      const data = d.data();
+      if (data.inVoiceNow && !liveUserMap.has(d.id)) {
+        console.log(`[Analytics] Cleared stuck ghost inVoiceNow record for user ${d.id} (${data.displayName || data.username})`);
+        await setDoc(
+          doc(db, "member_activity", d.id),
+          {
+            inVoiceNow: false,
+            currentVoiceChannel: null,
+            currentVoiceChannelId: null,
+            voiceMuted: false,
+            voiceDeafened: false,
+            voiceStreaming: false,
+            voiceVideo: false,
+            updatedAt: new Date().toISOString()
+          },
+          { merge: true }
+        ).catch(() => {});
+      }
+
+      // Reset voice duration for members marked for voice restart until they join voice again
+      if (d.id === "1240179864313532488" && !liveUserMap.has(d.id) && (Number(data.totalVoiceSeconds || 0) > 0 || Number(data.voiceSessions || 0) > 0)) {
+        console.log(`[Analytics] Resetting voice duration stats for user ${d.id} (${data.displayName || data.username})`);
+        await setDoc(
+          doc(db, "member_activity", d.id),
+          {
+            totalVoiceSeconds: 0,
+            dailyVoiceSeconds: {},
+            voiceSessions: 0,
+            voiceByChannel: {},
+            lastVoiceAt: null,
+            currentVoiceChannel: null,
+            currentVoiceChannelId: null,
+            inVoiceNow: false,
+            voiceJoinedAt: null,
+            updatedAt: new Date().toISOString()
+          },
+          { merge: true }
+        ).catch(() => {});
+      }
+    }
+  } catch (err) {
+    console.warn("[Analytics] Voice reconciliation note:", err.message);
+  }
 }
 
 /**
