@@ -1,6 +1,42 @@
 import { EmbedBuilder } from "discord.js";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase.js";
+
+let cachedWelcomeConfig = {
+  welcomeEnabled: true,
+  welcomeBotEnabled: false,
+  welcomeChannelId: null,
+  welcomeMessage: "Selamat datang di {server}, {user}! Kamu adalah warga ke-{memberCount}. Semoga cahaya bintang membimbing pengelanaanmu.",
+  welcomeCardStyle: "celestial_astral"
+};
+
+/**
+ * Starts realtime config listener for welcome message settings.
+ */
+export function startWelcomeManager(client) {
+  try {
+    const configRef = doc(db, "bot_settings", "config");
+    onSnapshot(
+      configRef,
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          cachedWelcomeConfig = {
+            ...cachedWelcomeConfig,
+            ...data
+          };
+          const isBotEnabled = Boolean(cachedWelcomeConfig.welcomeBotEnabled);
+          console.log(`[Welcome] Realtime config synced: welcomeBotEnabled = ${isBotEnabled} (User join: selalu mengirim)`);
+        }
+      },
+      (err) => {
+        console.warn("[Welcome] Realtime listener note:", err.message);
+      }
+    );
+  } catch (err) {
+    console.warn("[Welcome] Manager startup note:", err.message);
+  }
+}
 
 const STYLE_PRESETS = {
   celestial_astral: {
@@ -107,25 +143,44 @@ export function buildWelcomePayload({
 export async function handleNewMemberJoin(member) {
   try {
     const guild = member.guild;
+    const isBot = Boolean(member.user?.bot);
 
-    // Fetch welcome config from Firestore
-    let welcomeConfig = {
-      welcomeEnabled: true,
-      welcomeChannelId: null,
-      welcomeMessage: "Selamat datang di {server}, {user}! Kamu adalah warga ke-{memberCount}. Semoga cahaya bintang membimbing pengelanaanmu.",
-      welcomeCardStyle: "celestial_astral"
-    };
+    // Fetch welcome config from Firestore or cached
+    let welcomeConfig = { ...cachedWelcomeConfig };
 
     try {
       const snap = await getDoc(doc(db, "bot_settings", "config"));
       if (snap.exists()) {
         welcomeConfig = { ...welcomeConfig, ...snap.data() };
+        cachedWelcomeConfig = { ...cachedWelcomeConfig, ...snap.data() };
       }
     } catch (e) {
       console.warn("[Welcome] Using fallback config:", e.message);
     }
 
-    if (!welcomeConfig.welcomeEnabled) return;
+    if (isBot) {
+      // Khusus bot yang join: periksa apakah setting welcomeBotEnabled diaktifkan di admin dashboard
+      const isBotWelcomeEnabled =
+        welcomeConfig.welcomeBotEnabled === true ||
+        welcomeConfig.welcomeBotEnabled === "true";
+
+      if (!isBotWelcomeEnabled) {
+        console.log(`[Welcome] Member yang bergabung adalah BOT (${member.user?.tag || member.id}), dan setting sambutan untuk bot NONAKTIF. Melewati sambutan.`);
+        return;
+      }
+      console.log(`[Welcome] Member yang bergabung adalah BOT (${member.user?.tag || member.id}), mengirim welcome card karena welcomeBotEnabled AKTIF.`);
+    } else {
+      // Untuk USER (manusia):
+      const isUserWelcomeEnabled =
+        welcomeConfig.welcomeEnabled !== false &&
+        welcomeConfig.welcomeEnabled !== "false";
+
+      if (!isUserWelcomeEnabled) {
+        console.log(`[Welcome] Pengiriman welcome message untuk user DINONAKTIFKAN di pengaturan dashboard. Melewati sambutan untuk ${member.user?.tag || member.id}`);
+        return;
+      }
+      console.log(`[Welcome] Pengguna manusia (@${member.user?.tag || member.id}) bergabung ke server. Mengirim Welcome Card.`);
+    }
 
     // Find target channel
     let targetChannel = null;

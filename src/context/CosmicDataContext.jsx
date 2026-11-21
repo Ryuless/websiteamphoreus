@@ -144,6 +144,8 @@ export function CosmicDataProvider({ children }) {
   const [botSettings, setBotSettings] = useState(() => loadLocal('bot_settings', {
     welcomeEnabled: true,
     goodbyeEnabled: true,
+    welcomeBotEnabled: false,
+    goodbyeBotEnabled: false,
     announcementChannels: [],
     promotionsLog: []
   }));
@@ -261,8 +263,15 @@ export function CosmicDataProvider({ children }) {
         onSnapshot(botRef, (snap) => {
           if (snap.exists()) {
             const data = snap.data();
-            setBotSettings(data);
-            saveLocal('bot_settings', data);
+            const formatted = {
+              welcomeEnabled: true,
+              goodbyeEnabled: true,
+              welcomeBotEnabled: false,
+              goodbyeBotEnabled: false,
+              ...data
+            };
+            setBotSettings(formatted);
+            saveLocal('bot_settings', formatted);
           }
         }, (err) => console.warn('Bot config listener note:', err))
       );

@@ -1,6 +1,46 @@
 import { EmbedBuilder } from "discord.js";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase.js";
+
+let cachedGoodbyeConfig = {
+  goodbyeEnabled: true,
+  goodbyeBotEnabled: false,
+  goodbyeChannelId: null,
+  goodbyeTitle: "✦ Sampai Jumpa Lagi, {username} ✦",
+  goodbyeMessage:
+    "Selamat jalan, {username}! Terima kasih telah menemani perjalanan kosmik di {server} selama {joinedDuration}. Semoga bintang selalu menerangi langkahmu.",
+  goodbyeCardStyle: "eclipse_crimson",
+  goodbyeBannerUrl: "",
+  goodbyeFooter: ""
+};
+
+/**
+ * Starts realtime config listener for goodbye message settings.
+ */
+export function startGoodbyeManager(client) {
+  try {
+    const configRef = doc(db, "bot_settings", "config");
+    onSnapshot(
+      configRef,
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          cachedGoodbyeConfig = {
+            ...cachedGoodbyeConfig,
+            ...data
+          };
+          const isBotGoodbyeEnabled = Boolean(cachedGoodbyeConfig.goodbyeBotEnabled);
+          console.log(`[Goodbye] Realtime config synced: goodbyeBotEnabled = ${isBotGoodbyeEnabled}`);
+        }
+      },
+      (err) => {
+        console.warn("[Goodbye] Realtime listener note:", err.message);
+      }
+    );
+  } catch (err) {
+    console.warn("[Goodbye] Manager startup note:", err.message);
+  }
+}
 
 const GOODBYE_STYLE_PRESETS = {
   eclipse_crimson: {
@@ -148,30 +188,45 @@ export function buildGoodbyePayload({
  */
 export async function handleMemberLeave(member) {
   try {
-    if (!member || member.user?.bot || !member.guild) return;
+    if (!member || !member.guild) return;
     const guild = member.guild;
+    const isBot = Boolean(member.user?.bot);
 
-    let config = {
-      goodbyeEnabled: true,
-      goodbyeChannelId: null,
-      goodbyeTitle: "✦ Sampai Jumpa Lagi, {username} ✦",
-      goodbyeMessage:
-        "Selamat jalan, {username}! Terima kasih telah menemani perjalanan kosmik di {server} selama {joinedDuration}. Semoga bintang selalu menerangi langkahmu.",
-      goodbyeCardStyle: "eclipse_crimson",
-      goodbyeBannerUrl: "",
-      goodbyeFooter: ""
-    };
+    let config = { ...cachedGoodbyeConfig };
 
     try {
       const snap = await getDoc(doc(db, "bot_settings", "config"));
       if (snap.exists()) {
         config = { ...config, ...snap.data() };
+        cachedGoodbyeConfig = { ...cachedGoodbyeConfig, ...snap.data() };
       }
     } catch (e) {
       console.warn("[Goodbye] Using fallback config:", e.message);
     }
 
-    if (config.goodbyeEnabled === false) return;
+    if (isBot) {
+      // Khusus bot yang keluar: cek pengaturan goodbyeBotEnabled
+      const isBotGoodbyeEnabled =
+        config.goodbyeBotEnabled === true ||
+        config.goodbyeBotEnabled === "true";
+
+      if (!isBotGoodbyeEnabled) {
+        console.log(`[Goodbye] Member yang keluar adalah BOT (${member.user?.tag || member.id}), dan pengaturan goodbye bot NONAKTIF. Melewati perpisahan.`);
+        return;
+      }
+      console.log(`[Goodbye] Member yang keluar adalah BOT (${member.user?.tag || member.id}), mengirim perpisahan karena goodbyeBotEnabled AKTIF.`);
+    } else {
+      // Untuk USER (manusia):
+      const isGoodbyeEnabled =
+        config.goodbyeEnabled !== false &&
+        config.goodbyeEnabled !== "false";
+
+      if (!isGoodbyeEnabled) {
+        console.log(`[Goodbye] Pengiriman goodbye message untuk user DINONAKTIFKAN di pengaturan dashboard. Melewati perpisahan untuk ${member.user?.tag || member.id}`);
+        return;
+      }
+      console.log(`[Goodbye] Pengguna manusia (@${member.user?.tag || member.id}) keluar. Mengirim Goodbye Card.`);
+    }
 
     let targetChannel = null;
     if (config.goodbyeChannelId) {

@@ -4,8 +4,8 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { CONFIG } from "./config.js";
 import { syncGuildTelemetry } from "./services/discordSync.js";
-import { handleNewMemberJoin } from "./services/welcomeService.js";
-import { handleMemberLeave } from "./services/goodbyeService.js";
+import { handleNewMemberJoin, startWelcomeManager } from "./services/welcomeService.js";
+import { handleMemberLeave, startGoodbyeManager } from "./services/goodbyeService.js";
 import { startPresenceManager } from "./services/presenceService.js";
 import { handleChannelRelay } from "./services/relayService.js";
 import { startScheduler } from "./services/schedulerService.js";
@@ -95,6 +95,10 @@ client.once("ready", async () => {
 
   // Start Realtime Presence Manager (synced with Admin Dashboard bot_settings/config)
   startPresenceManager(client);
+
+  // Start Realtime Welcome & Goodbye Message Managers
+  startWelcomeManager(client);
+  startGoodbyeManager(client);
 
   // Register Discord Slash Commands (/)
   await registerSlashCommands(client);

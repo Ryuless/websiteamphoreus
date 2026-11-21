@@ -28,7 +28,15 @@ import {
   Gamepad2,
   RefreshCw,
   Sun,
-  Moon
+  Moon,
+  UserPlus,
+  UserMinus,
+  Bell,
+  BellOff,
+  ToggleLeft,
+  ToggleRight,
+  AlertTriangle,
+  Check
 } from 'lucide-react';
 
 export default function AdminDashboard() {
@@ -251,6 +259,52 @@ export default function AdminDashboard() {
     });
     showNotification(`✦ Kenaikan pangkat ${promotionForm.memberName} berhasil diterbitkan dan disiarkan ke Discord!`);
     setPromotionForm({ memberName: '', memberId: '', oldRole: 'Astral Wanderer', newRole: 'Titan', note: '' });
+  };
+
+  // Welcome & Goodbye automated dispatch states & toggle handlers
+  const isWelcomeActive = botSettings.welcomeEnabled !== false;
+  const isWelcomeBotActive = Boolean(botSettings.welcomeBotEnabled);
+  const isGoodbyeActive = botSettings.goodbyeEnabled !== false;
+  const isGoodbyeBotActive = Boolean(botSettings.goodbyeBotEnabled);
+
+  const handleToggleWelcome = async () => {
+    const nextVal = !isWelcomeActive;
+    await updateBotConfig({ welcomeEnabled: nextVal });
+    showNotification(
+      nextVal
+        ? '✦ Pengiriman Welcome Message untuk USER DIAKTIFKAN!'
+        : '✦ Pengiriman Welcome Message untuk USER DINONAKTIFKAN!'
+    );
+  };
+
+  const handleToggleWelcomeBot = async () => {
+    const nextVal = !isWelcomeBotActive;
+    await updateBotConfig({ welcomeBotEnabled: nextVal });
+    showNotification(
+      nextVal
+        ? '✦ Pengiriman Welcome Message untuk akun BOT DIAKTIFKAN! Bot yang join akan disambut.'
+        : '✦ Pengiriman Welcome Message untuk akun BOT DINONAKTIFKAN! Hanya user manusia yang akan disambut.'
+    );
+  };
+
+  const handleToggleGoodbyeBot = async () => {
+    const nextVal = !isGoodbyeBotActive;
+    await updateBotConfig({ goodbyeBotEnabled: nextVal });
+    showNotification(
+      nextVal
+        ? '✦ Pengiriman Goodbye Message untuk akun BOT DIAKTIFKAN! Bot yang keluar/kick akan diberi kartu perpisahan.'
+        : '✦ Pengiriman Goodbye Message untuk akun BOT DINONAKTIFKAN! Akun bot yang keluar akan diabaikan.'
+    );
+  };
+
+  const handleToggleGoodbye = async () => {
+    const nextVal = !isGoodbyeActive;
+    await updateBotConfig({ goodbyeEnabled: nextVal });
+    showNotification(
+      nextVal
+        ? '✦ Pengiriman Goodbye Message untuk USER DIAKTIFKAN! User keluar akan diberi kartu perpisahan.'
+        : '✦ Pengiriman Goodbye Message untuk USER DINONAKTIFKAN! User keluar tidak akan diberi kartu perpisahan.'
+    );
   };
 
   return (
@@ -1910,22 +1964,128 @@ export default function AdminDashboard() {
 
             {/* Sub-Section 2: Welcome System & Card Editor */}
             <div className="astral-frame">
-              <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', marginBottom: '1.25rem' }}>
-                Editor Sambutan & Kartu Welcome Member Baru
-              </h3>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.25rem' }}>
+                <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff' }}>
+                  Editor Sambutan &amp; Kartu Welcome Member Baru
+                </h3>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <span
+                    className="font-mono"
+                    style={{
+                      fontSize: '0.7rem',
+                      padding: '0.25rem 0.75rem',
+                      borderRadius: '999px',
+                      background: isWelcomeActive ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                      color: isWelcomeActive ? '#4ade80' : '#f87171',
+                      border: `1px solid ${isWelcomeActive ? 'rgba(34, 197, 94, 0.35)' : 'rgba(239, 68, 68, 0.3)'}`
+                    }}
+                  >
+                    USER: {isWelcomeActive ? 'MENGIRIM ✓' : 'NONAKTIF ✕'}
+                  </span>
+                  <span
+                    className="font-mono"
+                    style={{
+                      fontSize: '0.7rem',
+                      padding: '0.25rem 0.75rem',
+                      borderRadius: '999px',
+                      background: isWelcomeBotActive ? 'rgba(234, 179, 8, 0.15)' : 'rgba(148, 163, 184, 0.12)',
+                      color: isWelcomeBotActive ? 'var(--cosmic-gold-bright)' : 'var(--cosmic-text-dim)',
+                      border: `1px solid ${isWelcomeBotActive ? 'rgba(234, 179, 8, 0.35)' : 'rgba(148, 163, 184, 0.25)'}`
+                    }}
+                  >
+                    AKUN BOT: {isWelcomeBotActive ? 'MENGIRIM ✓' : 'NONAKTIF ✕'}
+                  </span>
+                </div>
+              </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem' }}>
                 <div>
-                  <div style={{ marginBottom: '1.25rem' }}>
-                    <label className="cosmic-label">Status Auto-Greet & Welcome Card</label>
-                    <button
-                      type="button"
-                      onClick={() => updateBotConfig({ welcomeEnabled: !botSettings.welcomeEnabled })}
-                      className={`astral-btn astral-btn-pill ${botSettings.welcomeEnabled ? 'astral-btn-gold' : 'astral-btn-ghost'}`}
-                      style={{ padding: '0.55rem 1.25rem' }}
-                    >
-                      {botSettings.welcomeEnabled ? 'SISTEM WELCOME AKTIF ✓' : 'SISTEM WELCOME NONAKTIF'}
-                    </button>
+                  {/* User Welcome switch */}
+                  <div
+                    style={{
+                      marginBottom: '1rem',
+                      padding: '1rem',
+                      borderRadius: 'var(--radius-lg)',
+                      background: isWelcomeActive ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)',
+                      border: `1px solid ${isWelcomeActive ? 'rgba(34, 197, 94, 0.28)' : 'rgba(239, 68, 68, 0.28)'}`
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+                      <div>
+                        <div
+                          style={{
+                            fontWeight: 700,
+                            fontSize: '0.88rem',
+                            color: isWelcomeActive ? 'var(--cosmic-emerald)' : 'var(--cosmic-crimson)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.45rem'
+                          }}
+                        >
+                          {isWelcomeActive ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+                          <span>{isWelcomeActive ? 'Kirim Welcome ke User: AKTIF' : 'Kirim Welcome ke User: NONAKTIF'}</span>
+                        </div>
+                        <p style={{ fontSize: '0.75rem', color: 'var(--cosmic-text-dim)', marginTop: '0.2rem', marginBottom: 0 }}>
+                          {isWelcomeActive
+                            ? 'Bot otomatis mengirimkan kartu sambutan saat ada member manusia bergabung.'
+                            : 'Bot TIDAK akan mengirimkan welcome message saat ada member manusia bergabung.'}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleToggleWelcome}
+                        className={`astral-btn astral-btn-pill ${isWelcomeActive ? 'astral-btn-gold' : 'astral-btn-ghost'}`}
+                        style={{ padding: '0.42rem 1rem', fontSize: '0.74rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                      >
+                        {isWelcomeActive ? <ToggleRight size={16} /> : <ToggleLeft size={16} />}
+                        <span>{isWelcomeActive ? 'NONAKTIFKAN' : 'AKTIFKAN'}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Bot Welcome switch */}
+                  <div
+                    style={{
+                      marginBottom: '1.25rem',
+                      padding: '1rem',
+                      borderRadius: 'var(--radius-lg)',
+                      background: 'rgba(10, 18, 44, 0.7)',
+                      border: '1px solid var(--cosmic-border-glow)'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+                      <div>
+                        <div
+                          style={{
+                            fontWeight: 700,
+                            fontSize: '0.88rem',
+                            color: isWelcomeBotActive ? 'var(--cosmic-gold-bright)' : 'var(--cosmic-text-dim)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.45rem'
+                          }}
+                        >
+                          <Bot size={16} />
+                          <span>Pengaturan Khusus Akun BOT yang Join</span>
+                        </div>
+                        <p style={{ fontSize: '0.75rem', color: 'var(--cosmic-text-dim)', marginTop: '0.2rem', marginBottom: 0 }}>
+                          {isWelcomeBotActive
+                            ? 'Bot juga akan mengirim kartu sambutan saat ada akun BOT lain yang diundang/join.'
+                            : 'Bot mengabaikan akun BOT yang join (hanya menyambut user manusia).'}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleToggleWelcomeBot}
+                        className={`astral-btn astral-btn-pill ${isWelcomeBotActive ? 'astral-btn-danger' : 'astral-btn-ghost'}`}
+                        style={{ padding: '0.42rem 1rem', fontSize: '0.74rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                      >
+                        {isWelcomeBotActive ? <ToggleRight size={16} /> : <ToggleLeft size={16} />}
+                        <span>{isWelcomeBotActive ? 'MATIKAN UNTUK BOT' : 'AKTIFKAN UNTUK BOT'}</span>
+                      </button>
+                    </div>
                   </div>
 
                   <div style={{ marginBottom: '1.25rem' }}>
@@ -1994,25 +2154,45 @@ export default function AdminDashboard() {
                       placeholder="Selamat datang di {server}, {user}! Kamu adalah warga ke-{memberCount}."
                     />
 
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const res = await dispatchDiscordAction('TEST_WELCOME', {
-                          channelId: botSettings.welcomeChannelId || '',
-                          message: botSettings.welcomeMessage || '',
-                          style: botSettings.welcomeCardStyle || 'celestial_astral'
-                        });
-                        showNotification(
-                          res?.success
-                            ? '✦ Simulasi kartu sambutan (dengan foto profil & variabel) dikirim ke Discord!'
-                            : res?.message || 'Gagal mengirim simulasi Welcome Card.'
-                        );
-                      }}
-                      className="astral-btn astral-btn-gold astral-btn-pill"
-                      style={{ marginTop: '1rem', width: '100%' }}
-                    >
-                      <span>UJI KIRIM KARTU WELCOME KE DISCORD</span>
-                    </button>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginTop: '1rem' }}>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await updateBotConfig({
+                            welcomeEnabled: isWelcomeActive,
+                            welcomeChannelId: botSettings.welcomeChannelId || '',
+                            welcomeCardStyle: botSettings.welcomeCardStyle || 'celestial_astral',
+                            welcomeMessage: botSettings.welcomeMessage || ''
+                          });
+                          showNotification('✦ Konfigurasi Welcome Message berhasil disimpan ke bot Discord!');
+                        }}
+                        className="astral-btn astral-btn-cyan astral-btn-pill"
+                        style={{ width: '100%', fontSize: '0.74rem' }}
+                      >
+                        <Check size={14} />
+                        <span>SIMPAN SETTING</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await dispatchDiscordAction('TEST_WELCOME', {
+                            channelId: botSettings.welcomeChannelId || '',
+                            message: botSettings.welcomeMessage || '',
+                            style: botSettings.welcomeCardStyle || 'celestial_astral'
+                          });
+                          showNotification(
+                            res?.success
+                              ? '✦ Simulasi kartu sambutan (dengan foto profil & variabel) dikirim ke Discord!'
+                              : res?.message || 'Gagal mengirim simulasi Welcome Card.'
+                          );
+                        }}
+                        className="astral-btn astral-btn-gold astral-btn-pill"
+                        style={{ width: '100%', fontSize: '0.74rem' }}
+                      >
+                        <span>UJI KIRIM KE DISCORD</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -2127,22 +2307,128 @@ export default function AdminDashboard() {
 
             {/* Sub-Section 2B: Goodbye System & Card Editor */}
             <div className="astral-frame">
-              <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff', marginBottom: '1.25rem' }}>
-                Editor Perpisahan & Kartu Goodbye Member Keluar
-              </h3>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.25rem' }}>
+                <h3 className="font-serif" style={{ fontSize: '1.25rem', color: '#fff' }}>
+                  Editor Perpisahan &amp; Kartu Goodbye Member Keluar
+                </h3>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <span
+                    className="font-mono"
+                    style={{
+                      fontSize: '0.7rem',
+                      padding: '0.25rem 0.75rem',
+                      borderRadius: '999px',
+                      background: isGoodbyeActive ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                      color: isGoodbyeActive ? '#4ade80' : '#f87171',
+                      border: `1px solid ${isGoodbyeActive ? 'rgba(34, 197, 94, 0.35)' : 'rgba(239, 68, 68, 0.3)'}`
+                    }}
+                  >
+                    USER: {isGoodbyeActive ? 'MENGIRIM ✓' : 'NONAKTIF ✕'}
+                  </span>
+                  <span
+                    className="font-mono"
+                    style={{
+                      fontSize: '0.7rem',
+                      padding: '0.25rem 0.75rem',
+                      borderRadius: '999px',
+                      background: isGoodbyeBotActive ? 'rgba(251, 113, 133, 0.15)' : 'rgba(148, 163, 184, 0.12)',
+                      color: isGoodbyeBotActive ? '#fb7185' : 'var(--cosmic-text-dim)',
+                      border: `1px solid ${isGoodbyeBotActive ? 'rgba(251, 113, 133, 0.35)' : 'rgba(148, 163, 184, 0.25)'}`
+                    }}
+                  >
+                    AKUN BOT: {isGoodbyeBotActive ? 'MENGIRIM ✓' : 'NONAKTIF ✕'}
+                  </span>
+                </div>
+              </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem' }}>
                 <div>
-                  <div style={{ marginBottom: '1.25rem' }}>
-                    <label className="cosmic-label">Status Auto-Farewell & Goodbye Card</label>
-                    <button
-                      type="button"
-                      onClick={() => updateBotConfig({ goodbyeEnabled: botSettings.goodbyeEnabled === false ? true : false })}
-                      className={`astral-btn astral-btn-pill ${botSettings.goodbyeEnabled !== false ? 'astral-btn-gold' : 'astral-btn-ghost'}`}
-                      style={{ padding: '0.55rem 1.25rem' }}
-                    >
-                      {botSettings.goodbyeEnabled !== false ? 'SISTEM GOODBYE AKTIF ✓' : 'SISTEM GOODBYE NONAKTIF'}
-                    </button>
+                  {/* User Goodbye switch */}
+                  <div
+                    style={{
+                      marginBottom: '1rem',
+                      padding: '1rem',
+                      borderRadius: 'var(--radius-lg)',
+                      background: isGoodbyeActive ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)',
+                      border: `1px solid ${isGoodbyeActive ? 'rgba(34, 197, 94, 0.28)' : 'rgba(239, 68, 68, 0.28)'}`
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+                      <div>
+                        <div
+                          style={{
+                            fontWeight: 700,
+                            fontSize: '0.88rem',
+                            color: isGoodbyeActive ? 'var(--cosmic-emerald)' : 'var(--cosmic-crimson)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.45rem'
+                          }}
+                        >
+                          {isGoodbyeActive ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+                          <span>{isGoodbyeActive ? 'Kirim Goodbye ke User: AKTIF' : 'Kirim Goodbye ke User: NONAKTIF'}</span>
+                        </div>
+                        <p style={{ fontSize: '0.75rem', color: 'var(--cosmic-text-dim)', marginTop: '0.2rem', marginBottom: 0 }}>
+                          {isGoodbyeActive
+                            ? 'Bot otomatis mengirimkan kartu perpisahan saat ada member manusia keluar.'
+                            : 'Bot TIDAK akan mengirimkan goodbye message saat ada member manusia keluar.'}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleToggleGoodbye}
+                        className={`astral-btn astral-btn-pill ${isGoodbyeActive ? 'astral-btn-gold' : 'astral-btn-ghost'}`}
+                        style={{ padding: '0.42rem 1rem', fontSize: '0.74rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                      >
+                        {isGoodbyeActive ? <ToggleRight size={16} /> : <ToggleLeft size={16} />}
+                        <span>{isGoodbyeActive ? 'NONAKTIFKAN' : 'AKTIFKAN'}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Bot Goodbye switch */}
+                  <div
+                    style={{
+                      marginBottom: '1.25rem',
+                      padding: '1rem',
+                      borderRadius: 'var(--radius-lg)',
+                      background: 'rgba(10, 18, 44, 0.7)',
+                      border: '1px solid var(--cosmic-border-glow)'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+                      <div>
+                        <div
+                          style={{
+                            fontWeight: 700,
+                            fontSize: '0.88rem',
+                            color: isGoodbyeBotActive ? '#fb7185' : 'var(--cosmic-text-dim)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.45rem'
+                          }}
+                        >
+                          <Bot size={16} />
+                          <span>Pengaturan Khusus Akun BOT yang Keluar</span>
+                        </div>
+                        <p style={{ fontSize: '0.75rem', color: 'var(--cosmic-text-dim)', marginTop: '0.2rem', marginBottom: 0 }}>
+                          {isGoodbyeBotActive
+                            ? 'Bot juga akan mengirim kartu perpisahan saat ada akun BOT lain yang dikeluarkan/keluar.'
+                            : 'Bot mengabaikan akun BOT yang keluar (hanya mengirim perpisahan untuk user).'}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleToggleGoodbyeBot}
+                        className={`astral-btn astral-btn-pill ${isGoodbyeBotActive ? 'astral-btn-danger' : 'astral-btn-ghost'}`}
+                        style={{ padding: '0.42rem 1rem', fontSize: '0.74rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                      >
+                        {isGoodbyeBotActive ? <ToggleRight size={16} /> : <ToggleLeft size={16} />}
+                        <span>{isGoodbyeBotActive ? 'MATIKAN UNTUK BOT' : 'AKTIFKAN UNTUK BOT'}</span>
+                      </button>
+                    </div>
                   </div>
 
                   <div style={{ marginBottom: '1.25rem' }}>
@@ -2188,17 +2474,6 @@ export default function AdminDashboard() {
                   </div>
 
                   <div style={{ marginBottom: '1.25rem' }}>
-                    <label className="cosmic-label">Judul Goodbye Card (Opsional)</label>
-                    <input
-                      type="text"
-                      className="cosmic-input"
-                      value={botSettings.goodbyeTitle || ''}
-                      onChange={(e) => updateBotConfig({ goodbyeTitle: e.target.value })}
-                      placeholder="✦ Sampai Jumpa Lagi, {username} ✦"
-                    />
-                  </div>
-
-                  <div style={{ marginBottom: '1.25rem' }}>
                     <label className="cosmic-label">Templat Pesan Perpisahan (Klik chip untuk menyisipkan variabel)</label>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.65rem' }}>
                       {['{username}', '{user}', '{tag}', '{server}', '{memberCount}', '{joinedDuration}'].map((token) => (
@@ -2226,51 +2501,45 @@ export default function AdminDashboard() {
                     />
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem', marginBottom: '1rem' }}>
-                    <div>
-                      <label className="cosmic-label">URL Banner Kustom (Opsional)</label>
-                      <input
-                        type="url"
-                        className="cosmic-input font-mono"
-                        value={botSettings.goodbyeBannerUrl || ''}
-                        onChange={(e) => updateBotConfig({ goodbyeBannerUrl: e.target.value })}
-                        placeholder="https://... (kosong = preset)"
-                      />
-                    </div>
-                    <div>
-                      <label className="cosmic-label">Teks Footer Kustom (Opsional)</label>
-                      <input
-                        type="text"
-                        className="cosmic-input"
-                        value={botSettings.goodbyeFooter || ''}
-                        onChange={(e) => updateBotConfig({ goodbyeFooter: e.target.value })}
-                        placeholder="GERBANG PERPISAHAN • {server}"
-                      />
-                    </div>
-                  </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await updateBotConfig({
+                            goodbyeEnabled: isGoodbyeActive,
+                            goodbyeChannelId: botSettings.goodbyeChannelId || '',
+                            goodbyeCardStyle: botSettings.goodbyeCardStyle || 'eclipse_crimson',
+                            goodbyeMessage: botSettings.goodbyeMessage || ''
+                          });
+                          showNotification('✦ Konfigurasi Goodbye Message berhasil disimpan ke bot Discord!');
+                        }}
+                        className="astral-btn astral-btn-cyan astral-btn-pill"
+                        style={{ width: '100%', fontSize: '0.74rem' }}
+                      >
+                        <Check size={14} />
+                        <span>SIMPAN SETTING</span>
+                      </button>
 
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const res = await dispatchDiscordAction('TEST_GOODBYE', {
-                        channelId: botSettings.goodbyeChannelId || '',
-                        title: botSettings.goodbyeTitle || '',
-                        message: botSettings.goodbyeMessage || '',
-                        style: botSettings.goodbyeCardStyle || 'eclipse_crimson',
-                        bannerUrl: botSettings.goodbyeBannerUrl || '',
-                        footer: botSettings.goodbyeFooter || ''
-                      });
-                      showNotification(
-                        res?.success
-                          ? '✦ Simulasi kartu perpisahan (Goodbye Card) dikirim ke Discord!'
-                          : res?.message || 'Gagal mengirim simulasi Goodbye Card.'
-                      );
-                    }}
-                    className="astral-btn astral-btn-gold astral-btn-pill"
-                    style={{ width: '100%' }}
-                  >
-                    <span>UJI KIRIM KARTU GOODBYE KE DISCORD</span>
-                  </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await dispatchDiscordAction('TEST_GOODBYE', {
+                            channelId: botSettings.goodbyeChannelId || '',
+                            message: botSettings.goodbyeMessage || '',
+                            style: botSettings.goodbyeCardStyle || 'eclipse_crimson'
+                          });
+                          showNotification(
+                            res?.success
+                              ? '✦ Simulasi kartu perpisahan (Goodbye Card) dikirim ke Discord!'
+                              : res?.message || 'Gagal mengirim simulasi Goodbye Card.'
+                          );
+                        }}
+                        className="astral-btn astral-btn-gold astral-btn-pill"
+                        style={{ width: '100%', fontSize: '0.74rem' }}
+                      >
+                        <span>UJI KIRIM KE DISCORD</span>
+                      </button>
+                    </div>
                 </div>
 
                 {/* Live Interactive Goodbye Card Preview (with Leaving User's Profile Photo inside the Card) */}
