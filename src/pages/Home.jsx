@@ -3,15 +3,13 @@ import { Link } from 'react-router-dom';
 import { useCosmicData } from '../context/CosmicDataContext';
 import MythicCarousel from '../components/common/MythicCarousel';
 import LiveDiscordBeacon from '../components/common/LiveDiscordBeacon';
-import { ArrowRight, ExternalLink, Sparkles, Copy, Check, Server, Newspaper, Radio } from 'lucide-react';
+import { ArrowRight, ExternalLink, Sparkles, Copy, Check, Server } from 'lucide-react';
 
 export default function Home() {
-  const { serverProfile, eventsList, staffList, gamesList, gameFeeds, newsList, discordMetrics } = useCosmicData();
+  const { serverProfile, eventsList, staffList, gamesList, newsList, discordMetrics } = useCosmicData();
   const [copiedIp, setCopiedIp] = useState(null);
 
   const minecraftGame = gamesList.find((g) => g.id === 'minecraft');
-  const officialNewsGames = gamesList;
-  const totalOfficialFeeds = (gameFeeds || []).length;
 
   const handleCopy = (id, text) => {
     navigator.clipboard.writeText(text);
@@ -414,12 +412,8 @@ export default function Home() {
           </Link>
         </div>
 
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
-          gap: '2rem'
-        }}>
-          {/* Portal 1: Dedicated Minecraft Server */}
+        <div style={{ maxWidth: '680px', margin: '0 auto' }}>
+          {/* Dedicated Minecraft Server */}
           {minecraftGame && (
             <div className="astral-frame astral-frame-gold game-realm-card" style={{ display: 'flex', flexDirection: 'column' }}>
               <div style={{
@@ -525,82 +519,6 @@ export default function Home() {
               </Link>
             </div>
           )}
-
-          {/* Portal 2: Official Game News Hub (All Non-Minecraft Games) */}
-          <div className="astral-frame game-realm-card" style={{ display: 'flex', flexDirection: 'column', borderColor: 'var(--cosmic-border-mid)' }}>
-            <div style={{
-              height: '220px',
-              backgroundImage: 'url(https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1200&q=80)',
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-              borderRadius: 'var(--radius-lg)',
-              border: '1px solid var(--cosmic-border-mid)',
-              marginBottom: '1.4rem',
-              position: 'relative',
-              overflow: 'hidden'
-            }}>
-              <div style={{
-                position: 'absolute',
-                inset: 0,
-                background: 'linear-gradient(180deg, rgba(4, 10, 28, 0.25) 0%, rgba(2, 5, 14, 0.94) 100%)'
-              }} />
-              <div style={{
-                position: 'absolute',
-                top: '0.85rem',
-                right: '0.85rem',
-                backgroundColor: 'rgba(3, 7, 18, 0.92)',
-                border: '1px solid var(--cosmic-cyan)',
-                borderRadius: 'var(--radius-pill)',
-                color: 'var(--cosmic-cyan-bright)',
-                fontSize: '0.7rem',
-                fontFamily: 'var(--cosmic-font-mono)',
-                padding: '0.28rem 0.78rem'
-              }}>
-                ✦ {officialNewsGames.length} DIVISI GAME
-              </div>
-              <div style={{
-                position: 'absolute',
-                bottom: '0.85rem',
-                left: '0.85rem'
-              }}>
-                <span className="celestial-pill celestial-pill-emerald" style={{ fontSize: '0.66rem', backgroundColor: 'rgba(5, 10, 26, 0.9)' }}>
-                  <Radio size={11} />
-                  <span>{totalOfficialFeeds} UPDATE DISCORD OFFICIAL</span>
-                </span>
-              </div>
-            </div>
-
-            <div className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--cosmic-cyan-bright)', marginBottom: '0.45rem', letterSpacing: '0.06em' }}>
-              PORTAL TERPADU • SELURUH DIVISI GAME
-            </div>
-
-            <h3 className="font-serif" style={{ fontSize: '1.5rem', color: '#fff', marginBottom: '0.85rem', fontWeight: 800 }}>
-              Official Game News Hub
-            </h3>
-
-            <p style={{ fontSize: '0.9rem', color: 'var(--cosmic-silver)', opacity: 0.9, lineHeight: '1.65', marginBottom: '1.15rem' }}>
-              Akses seluruh menu divisi game Amphoreus Universe (termasuk berita official Minecraft) dalam satu halaman khusus, lalu pilih game untuk melihat berita & pengumuman resmi Discord masing-masing.
-            </p>
-
-            {/* Preview Game Chips */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '1.4rem', flex: 1, alignContent: 'flex-start' }}>
-              {officialNewsGames.map((g) => (
-                <span key={g.id} className="celestial-pill" style={{ fontSize: '0.66rem', padding: '0.26rem 0.65rem' }}>
-                  ✦ {g.name}
-                </span>
-              ))}
-            </div>
-
-            <Link
-              to="/games/official-news"
-              className="astral-btn astral-btn-pill"
-              style={{ width: '100%' }}
-            >
-              <Newspaper size={15} />
-              <span>MASUK KE OFFICIAL NEWS</span>
-              <ArrowRight size={15} />
-            </Link>
-          </div>
         </div>
       </section>
     </div>

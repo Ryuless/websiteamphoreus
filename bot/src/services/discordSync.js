@@ -1,6 +1,5 @@
 import { doc, setDoc, getDoc, collection, getDocs, deleteDoc } from "firebase/firestore";
 import { db } from "../firebase.js";
-import { syncAllGameFeeds } from "./gameFeedSync.js";
 
 /**
  * Synchronizes guild telemetry, profile, staff roster, announcements (last 30 days), and games with Firestore in realtime.
@@ -363,99 +362,7 @@ export async function syncGuildTelemetry(guild, { force = false } = {}) {
           bedrockPort: '19132',
           bannerUrl: 'https://images.unsplash.com/photo-1627856013091-fed6e4e30025?auto=format&fit=crop&w=1200&q=80',
           description: 'Realm survival multiplayer terdedikasi dengan custom enchanted economy, proteksi klaim wilayah bintang, dan dungeon mingguan.',
-          features: ['Cross-play Java & Bedrock', 'Astral Economy', 'Anti-Grief Protection', 'Custom Dungeons'],
-          discordChannel: '⌯⌲⛏️・⌞official⬩annouce⌝'
-        },
-        {
-          id: 'hsr',
-          name: 'Honkai: Star Rail',
-          genre: 'Turn-Based Space Fantasy RPG',
-          version: 'Latest Patch',
-          status: 'Active Expedition',
-          serverIp: 'Asia / Global Server',
-          bannerUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80',
-          description: 'Armada penjelajah Trailblazer server Amphoreus Universe. Berbagi strategi Simulated Universe, build relic dewa, dan info patch resmi.',
-          features: ['Build Coaching', 'Official Patch Notes', 'Gacha Showcase', 'Memory of Chaos Clears'],
-          discordChannel: '⌯⌲🚂・⌞official⬩annouce⌝'
-        },
-        {
-          id: 'genshin',
-          name: 'Genshin Impact',
-          genre: 'Open-World Action Adventure',
-          version: 'Latest Patch',
-          status: 'Active Expedition',
-          serverIp: 'Asia Server',
-          bannerUrl: 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&w=1200&q=80',
-          description: 'Persekutuan pengembara Teyvat. Bantuan farming material, dungeon boss domain, kode redeem, dan pengumuman resmi HoYoverse.',
-          features: ['Domain Carry', 'Exploration Party', 'Spiral Abyss Guides', 'Official Announcements'],
-          discordChannel: '⌯⌲📜・⌞official⬩annouce⌝'
-        },
-        {
-          id: 'valorant',
-          name: 'Valorant',
-          genre: 'Tactical Hero Shooter',
-          version: 'Competitive Season',
-          status: 'Active Squadron',
-          serverIp: 'Asia Pacific (Singapore / Jakarta)',
-          bannerUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1200&q=80',
-          description: 'Divisi taktis skena kompetitif Amphoreus. Scrim mingguan, turnamen internal, info patch agent, dan party ranked.',
-          features: ['Custom Scrims', 'Aim Coaching', '5-Stack Ranked', 'Official Patch Notes'],
-          discordChannel: '⌯⌲💥・⌞official⬩annouce⌝'
-        },
-        {
-          id: 'wuthering-waves',
-          name: 'Wuthering Waves',
-          genre: 'Open-World Action RPG',
-          version: 'Latest Patch',
-          status: 'Active Rover Fleet',
-          serverIp: 'SEA / Asia Server',
-          bannerUrl: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1200&q=80',
-          description: 'Divisi Rover Solaris-3 Amphoreus Universe. Berita resmi Kuro Games, panduan Echo build, Tower of Adversity, dan mabar Co-op.',
-          features: ['Echo Optimizer', 'Tower of Adversity', 'Co-op Boss Farm', 'Official News Feed']
-        },
-        {
-          id: 'mobile-legends',
-          name: 'Mobile Legends: Bang Bang',
-          genre: '5v5 Competitive MOBA',
-          version: 'Latest Season',
-          status: 'Active Squad',
-          serverIp: 'Indonesia / SEA Server',
-          bannerUrl: 'https://images.unsplash.com/photo-1542751110-97427bbecf20?auto=format&fit=crop&w=1200&q=80',
-          description: 'Skuad Land of Dawn Amphoreus Universe. Push rank bareng, turnamen mabar komunitas, info patch hero, dan event skin resmi.',
-          features: ['5-Man Push Rank', 'Custom Tournament', 'Meta Draft Guide', 'Official Patch News']
-        },
-        {
-          id: 'honor-of-kings',
-          name: 'Honor of Kings',
-          genre: '5v5 Strategic MOBA',
-          version: 'Global Live Season',
-          status: 'Active Division',
-          serverIp: 'Global / Indonesia Server',
-          bannerUrl: 'https://images.unsplash.com/photo-1534423861386-85a16f5d13fd?auto=format&fit=crop&w=1200&q=80',
-          description: 'Divisi Honor of Kings Amphoreus Universe. Party ranked Grandmaster, pembahasan build & arcana, serta pengumuman resmi event & hero baru.',
-          features: ['Ranked Party', 'Arcana & Build Tips', 'Community Scrim', 'Official Updates']
-        },
-        {
-          id: 'arknights-endfield',
-          name: 'Arknights: Endfield',
-          genre: '3D Real-Time Tactical RPG',
-          version: 'Official Updates',
-          status: 'Active Endministrators',
-          serverIp: 'Global / Asia Server',
-          bannerUrl: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80',
-          description: 'Komando Endministrator Talos-II Amphoreus Universe. Pembaruan resmi Hypergryph/Gryphline, strategi base AIC factory, dan teori lore.',
-          features: ['Official Dev Notes', 'Factory & AIC Guide', 'Operator Builds', 'Lore Discussion']
-        },
-        {
-          id: 'zenless-zone-zero',
-          name: 'Zenless Zone Zero',
-          genre: 'Urban Fantasy Action RPG',
-          version: 'Latest Patch',
-          status: 'Active Proxies',
-          serverIp: 'Asia Server',
-          bannerUrl: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1200&q=80',
-          description: 'Jaringan Proxy New Eridu Amphoreus Universe. Info resmi Hollow Zero, Shiyu Defense, panduan Drive Disc Agent, dan kode redeem terbaru.',
-          features: ['Shiyu Defense Guides', 'Agent & W-Engine Build', 'Hollow Zero', 'Official News Feed']
+          features: ['Cross-play Java & Bedrock', 'Astral Economy', 'Anti-Grief Protection', 'Custom Dungeons']
         }
       ];
       for (const g of defaultGames) {
@@ -465,13 +372,6 @@ export async function syncGuildTelemetry(guild, { force = false } = {}) {
       }
     } catch (gErr) {
       console.warn("[Sync Warning] games sync note:", gErr.message);
-    }
-
-    // 6. Sync official game Discord feeds for all non-Minecraft games
-    try {
-      await syncAllGameFeeds(guild);
-    } catch (gfErr) {
-      console.warn("[Sync Warning] game feeds sync note:", gfErr.message);
     }
 
     telemetryData.staffSynced = staffMembers.length;

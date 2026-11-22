@@ -1,7 +1,7 @@
 import { collection, getDocs, deleteDoc, doc, updateDoc } from "firebase/firestore";
 import { db } from "../firebase.js";
-import { purgeStaleGameFeeds, MAX_FEED_AGE_DAYS } from "./gameFeedSync.js";
 
+export const MAX_FEED_AGE_DAYS = 30;
 const RETENTION_30_DAYS_MS = MAX_FEED_AGE_DAYS * 24 * 60 * 60 * 1000;
 
 function getDateKeyNDaysAgo(days) {
@@ -203,7 +203,6 @@ export async function purgeStaleAnnouncements() {
 export async function runGlobalDataRetentionMaintenance() {
   console.log(`[Retention] Running automated 30-day data retention & Firestore auto-cleanup...`);
   const results = {
-    gameFeedsPurged: await purgeStaleGameFeeds(),
     loginSessionsPurged: await purgeAllLoginSessions(),
     actionsPurged: await purgeStaleActions(),
     dailyAnalyticsPurged: await purgeStaleDailyAnalytics(),

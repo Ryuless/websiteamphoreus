@@ -63,7 +63,6 @@ export default function AdminDashboard() {
     gamesList,
     saveGame,
     deleteGame,
-    gameFeeds,
     newsList,
     saveNewsItem,
     deleteNewsItem,
@@ -952,22 +951,10 @@ export default function AdminDashboard() {
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
               <div>
-                <span className="cosmic-subtitle">✦ REALMS & OFFICIAL DISCORD FEEDS</span>
+                <span className="cosmic-subtitle">✦ REALMS & COMMUNITY SECTORS</span>
                 <h2 className="cosmic-section-title">KELOLA GAME REALMS & SERVER MINECRAFT</h2>
               </div>
               <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await dispatchDiscordAction('SYNC_GAME_FEEDS', {});
-                    showNotification('✦ Permintaan sinkronisasi feed Discord Official dikirim ke Bot!');
-                  }}
-                  className="astral-btn astral-btn-pill"
-                  style={{ fontSize: '0.76rem' }}
-                >
-                  <RefreshCw size={14} />
-                  <span>SINKRONKAN FEED DISCORD</span>
-                </button>
                 <button
                   type="button"
                   onClick={() =>
@@ -981,9 +968,7 @@ export default function AdminDashboard() {
                       serverIp: 'Asia Server',
                       bannerUrl: 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&w=1200&q=80',
                       description: '',
-                      featuresText: 'Official Updates, Community Co-op',
-                      discordChannelId: '',
-                      discordChannelName: ''
+                      featuresText: 'Community Co-op'
                     })
                   }
                   className="astral-btn astral-btn-gold astral-btn-pill"
@@ -997,7 +982,6 @@ export default function AdminDashboard() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))', gap: '1.75rem' }}>
               {gamesList.map((game) => {
                 const isMinecraft = game.id === 'minecraft';
-                const syncedCount = (gameFeeds || []).filter((f) => f.gameId === game.id).length;
 
                 return (
                   <div
@@ -1024,7 +1008,7 @@ export default function AdminDashboard() {
                           className={`celestial-pill ${isMinecraft ? 'celestial-pill-gold' : 'celestial-pill-emerald'}`}
                           style={{ position: 'absolute', top: '0.65rem', right: '0.65rem', fontSize: '0.64rem' }}
                         >
-                          {isMinecraft ? 'KHUSUS MINECRAFT SERVER' : `${syncedCount} FEED TERSINKRON`}
+                          {isMinecraft ? 'KHUSUS MINECRAFT SERVER' : game.status}
                         </span>
                       </div>
 
@@ -1052,14 +1036,6 @@ export default function AdminDashboard() {
                           <div>Java IP: <strong style={{ color: 'var(--cosmic-gold-bright)' }}>{game.serverIp}</strong> (Port: {game.port || '25565'})</div>
                           <div>Bedrock: <strong style={{ color: 'var(--cosmic-cyan-bright)' }}>{game.bedrockIp || game.serverIp}</strong> (Port: {game.bedrockPort || '19132'})</div>
                           <div>Versi: <strong style={{ color: '#fff' }}>{game.version}</strong></div>
-                          <div>
-                            Channel Info Official:{' '}
-                            <strong style={{ color: game.discordChannelId ? 'var(--cosmic-emerald)' : 'var(--cosmic-crimson)' }}>
-                              {game.discordChannelId
-                                ? `#${game.discordChannelName || game.discordChannel || game.discordChannelId}`
-                                : 'Belum dihubungkan'}
-                            </strong>
-                          </div>
                         </div>
                       ) : (
                         <div
@@ -1075,24 +1051,15 @@ export default function AdminDashboard() {
                             lineHeight: 1.6
                           }}
                         >
-                          <div>
-                            Channel Feed Official:{' '}
-                            <strong style={{ color: game.discordChannelId ? 'var(--cosmic-emerald)' : 'var(--cosmic-crimson)' }}>
-                              {game.discordChannelId
-                                ? `#${game.discordChannelName || game.discordChannel || game.discordChannelId}`
-                                : 'Belum dihubungkan'}
-                            </strong>
-                          </div>
-                          <div style={{ color: 'var(--cosmic-text-muted)', marginTop: '0.2rem' }}>
-                            Rute: /games/official-news/{game.id}
-                          </div>
+                          <div>Server: <strong style={{ color: '#fff' }}>{game.serverIp || '-'}</strong></div>
+                          <div>Status: <strong style={{ color: 'var(--cosmic-emerald)' }}>{game.status}</strong></div>
                         </div>
                       )}
                     </div>
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--cosmic-border-dim)', paddingTop: '0.85rem', gap: '0.5rem' }}>
                       <Link
-                        to={isMinecraft ? '/games/minecraft' : `/games/official-news/${encodeURIComponent(game.id)}`}
+                        to={isMinecraft ? '/games/minecraft' : '/games'}
                         className="font-mono"
                         style={{ fontSize: '0.72rem', color: 'var(--cosmic-cyan-bright)', textDecoration: 'none' }}
                       >
@@ -3494,10 +3461,6 @@ export default function AdminDashboard() {
                 .map((r) => r.trim())
                 .filter(Boolean);
 
-              const selectedChannelObj = discordMetrics.channels?.find(
-                (c) => String(c.id) === String(editingGame.discordChannelId)
-              );
-
               const payload = {
                 id: slug,
                 name: editingGame.name,
@@ -3508,9 +3471,6 @@ export default function AdminDashboard() {
                 bannerUrl: editingGame.bannerUrl || '',
                 description: editingGame.description || '',
                 features,
-                discordChannelId: editingGame.discordChannelId || '',
-                discordChannelName: selectedChannelObj?.name || editingGame.discordChannelName || '',
-                discordChannel: selectedChannelObj?.name || editingGame.discordChannelName || editingGame.discordChannel || '',
                 ...(slug === 'minecraft'
                   ? {
                       port: editingGame.port || '25565',
@@ -3525,14 +3485,11 @@ export default function AdminDashboard() {
               };
 
               await saveGame(payload);
-              if (payload.discordChannelId) {
-                await dispatchDiscordAction('SYNC_GAME_FEEDS', { gameId: slug });
-              }
               setEditingGame(null);
               showNotification(
                 slug === 'minecraft'
                   ? '✦ Informasi Server Minecraft berhasil diperbarui!'
-                  : '✦ Game Realm & channel Discord official berhasil disimpan dan disinkronkan!'
+                  : '✦ Game Realm berhasil disimpan!'
               );
             }}
             style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}
@@ -3691,65 +3648,18 @@ export default function AdminDashboard() {
                   />
                 </div>
 
-                <div>
-                  <label className="cosmic-label">Channel Discord Informasi Official Minecraft (untuk Official Game News)</label>
-                  <select
-                    className="cosmic-select font-mono"
-                    value={editingGame.discordChannelId || ''}
-                    onChange={(e) => {
-                      const ch = discordMetrics.channels?.find((c) => String(c.id) === String(e.target.value));
-                      setEditingGame({
-                        ...editingGame,
-                        discordChannelId: e.target.value,
-                        discordChannelName: ch?.name || ''
-                      });
-                    }}
-                  >
-                    <option value="">-- Pilih Channel Informasi Minecraft di Discord --</option>
-                    {discordMetrics.channels?.map((ch) => (
-                      <option key={ch.id} value={ch.id}>
-                        #{ch.name} ({ch.id})
-                      </option>
-                    ))}
-                  </select>
-                </div>
               </>
             ) : (
-              <>
-                <div>
-                  <label className="cosmic-label">Channel Discord Feed Official (Pesan yang Diteruskan dari Server Official Game)</label>
-                  <select
-                    className="cosmic-select font-mono"
-                    value={editingGame.discordChannelId || ''}
-                    onChange={(e) => {
-                      const ch = discordMetrics.channels?.find((c) => String(c.id) === String(e.target.value));
-                      setEditingGame({
-                        ...editingGame,
-                        discordChannelId: e.target.value,
-                        discordChannelName: ch?.name || ''
-                      });
-                    }}
-                  >
-                    <option value="">-- Pilih Channel Discord di Server Anda --</option>
-                    {discordMetrics.channels?.map((ch) => (
-                      <option key={ch.id} value={ch.id}>
-                        #{ch.name} ({ch.id})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="cosmic-label">Server / UID Guild Komunitas (Opsional)</label>
-                  <input
-                    type="text"
-                    className="cosmic-input font-mono"
-                    value={editingGame.serverIp || ''}
-                    onChange={(e) => setEditingGame({ ...editingGame, serverIp: e.target.value })}
-                    placeholder="e.g. Asia Server / Guild UID"
-                  />
-                </div>
-              </>
+              <div>
+                <label className="cosmic-label">Server / UID Guild Komunitas (Opsional)</label>
+                <input
+                  type="text"
+                  className="cosmic-input font-mono"
+                  value={editingGame.serverIp || ''}
+                  onChange={(e) => setEditingGame({ ...editingGame, serverIp: e.target.value })}
+                  placeholder="e.g. Asia Server / Guild UID"
+                />
+              </div>
             )}
 
             <div>

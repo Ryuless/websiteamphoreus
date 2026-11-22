@@ -4,7 +4,6 @@ import { db } from "../firebase.js";
 import { buildWelcomePayload } from "./welcomeService.js";
 import { buildGoodbyePayload } from "./goodbyeService.js";
 import { applyPresenceFromConfig } from "./presenceService.js";
-import { syncAllGameFeeds } from "./gameFeedSync.js";
 import { runGlobalDataRetentionMaintenance } from "./dataRetentionService.js";
 
 /**
@@ -191,10 +190,6 @@ async function handleActionExecution(client, action) {
     }
   } else if (type === "UPDATE_PRESENCE") {
     applyPresenceFromConfig(client, payload || {});
-  } else if (type === "SYNC_GAME_FEEDS") {
-    for (const guild of client.guilds.cache.values()) {
-      await syncAllGameFeeds(guild);
-    }
   } else if (type === "TRIGGER_RETENTION_CLEANUP") {
     await runGlobalDataRetentionMaintenance();
   } else {
