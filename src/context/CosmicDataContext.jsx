@@ -62,12 +62,35 @@ function unflattenFirestoreDoc(raw) {
 
 const RETENTION_30_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
+function getItemTimestampMs(item, dateField = 'timestamp') {
+  if (!item) return NaN;
+  if (item[dateField]) {
+    const ts = new Date(item[dateField]).getTime();
+    if (!isNaN(ts)) return ts;
+  }
+  if (item.timestamp) {
+    const ts = new Date(item.timestamp).getTime();
+    if (!isNaN(ts)) return ts;
+  }
+  if (item.createdAt) {
+    if (typeof item.createdAt === 'object' && typeof item.createdAt.seconds === 'number') {
+      return item.createdAt.seconds * 1000;
+    }
+    const ts = new Date(item.createdAt).getTime();
+    if (!isNaN(ts)) return ts;
+  }
+  if (item.date) {
+    const ts = new Date(item.date).getTime();
+    if (!isNaN(ts)) return ts;
+  }
+  return NaN;
+}
+
 function filterWithin30Days(list, dateField = 'timestamp') {
   const cutoff = Date.now() - RETENTION_30_DAYS_MS;
   return (list || []).filter((item) => {
     if (!item) return false;
-    const val = item[dateField] || item.date || item.createdAt;
-    const ts = new Date(val || 0).getTime();
+    const ts = getItemTimestampMs(item, dateField);
     return !isNaN(ts) && ts >= cutoff;
   });
 }

@@ -336,9 +336,19 @@ export async function syncGuildTelemetry(guild, { force = false } = {}) {
       const existingNewsSnap = await getDocs(collection(db, "announcements"));
       for (const docSnap of existingNewsSnap.docs) {
         const data = docSnap.data();
-        const msgTime = new Date(data.timestamp || data.date).getTime();
-        if (!isNaN(msgTime) && msgTime < thirtyDaysAgo) {
-          await deleteDoc(doc(db, "announcements", docSnap.id));
+        let msgTime = NaN;
+        if (data.timestamp) msgTime = new Date(data.timestamp).getTime();
+        if (isNaN(msgTime) && data.createdAt) {
+          if (typeof data.createdAt === 'object' && typeof data.createdAt.seconds === 'number') {
+            msgTime = data.createdAt.seconds * 1000;
+          } else {
+            msgTime = new Date(data.createdAt).getTime();
+          }
+        }
+        if (isNaN(msgTime) && data.date) msgTime = new Date(data.date).getTime();
+
+        if (isNaN(msgTime) || msgTime < thirtyDaysAgo) {
+          await deleteDoc(doc(db, "announcements", docSnap.id)).catch(() => {});
         }
       }
     } catch (annErr) {

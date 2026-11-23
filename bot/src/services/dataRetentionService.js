@@ -181,8 +181,19 @@ export async function purgeStaleAnnouncements() {
 
     for (const d of snap.docs) {
       const data = d.data();
-      const ts = new Date(data.timestamp || data.date || 0).getTime();
-      if (!isNaN(ts) && ts < cutoff) {
+      let ts = NaN;
+      if (data.timestamp) ts = new Date(data.timestamp).getTime();
+      if (isNaN(ts) && data.createdAt) {
+        if (typeof data.createdAt === 'object' && typeof data.createdAt.seconds === 'number') {
+          ts = data.createdAt.seconds * 1000;
+        } else {
+          ts = new Date(data.createdAt).getTime();
+        }
+      }
+      if (isNaN(ts) && data.date) ts = new Date(data.date).getTime();
+
+      // If announcement timestamp is older than 30 days or invalid, purge it from Firestore
+      if (isNaN(ts) || ts < cutoff) {
         await deleteDoc(doc(db, "announcements", d.id)).catch(() => {});
         count++;
       }

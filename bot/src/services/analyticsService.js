@@ -636,27 +636,6 @@ export async function reconcileLiveVoiceSessions(client) {
           { merge: true }
         ).catch(() => {});
       }
-
-      // Reset voice duration for members marked for voice restart until they join voice again
-      if (d.id === "1240179864313532488" && !liveUserMap.has(d.id) && (Number(data.totalVoiceSeconds || 0) > 0 || Number(data.voiceSessions || 0) > 0)) {
-        console.log(`[Analytics] Resetting voice duration stats for user ${d.id} (${data.displayName || data.username})`);
-        await setDoc(
-          doc(db, "member_activity", d.id),
-          {
-            totalVoiceSeconds: 0,
-            dailyVoiceSeconds: {},
-            voiceSessions: 0,
-            voiceByChannel: {},
-            lastVoiceAt: null,
-            currentVoiceChannel: null,
-            currentVoiceChannelId: null,
-            inVoiceNow: false,
-            voiceJoinedAt: null,
-            updatedAt: new Date().toISOString()
-          },
-          { merge: true }
-        ).catch(() => {});
-      }
     }
   } catch (err) {
     console.warn("[Analytics] Voice reconciliation note:", err.message);

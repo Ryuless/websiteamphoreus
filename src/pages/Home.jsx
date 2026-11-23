@@ -19,11 +19,16 @@ export default function Home() {
 
   const isWithin30Days = (d) => {
     if (!d) return false;
-    const itemDate = new Date(d);
-    if (isNaN(itemDate.getTime())) return false;
-    const now = new Date();
-    const diffDays = (now.getTime() - itemDate.getTime()) / (1000 * 60 * 60 * 24);
-    return diffDays >= 0 && diffDays <= 30;
+    let ts = NaN;
+    if (typeof d === 'object' && typeof d.seconds === 'number') {
+      ts = d.seconds * 1000;
+    } else {
+      ts = new Date(d).getTime();
+    }
+    if (isNaN(ts)) return false;
+    const now = Date.now();
+    const diffDays = (now - ts) / (1000 * 60 * 60 * 24);
+    return diffDays >= -0.5 && diffDays <= 30;
   };
 
   // Combine events and news flagged for carousel (news restricted to last 30 days)

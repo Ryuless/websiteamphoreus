@@ -114,12 +114,17 @@ export default function AdminDashboard() {
 
   const isWithinDays = (dateInput, days) => {
     if (!dateInput) return false;
-    const d = new Date(dateInput);
-    if (isNaN(d.getTime())) return false;
-    const now = new Date();
-    const diffMs = now.getTime() - d.getTime();
+    let ts = NaN;
+    if (typeof dateInput === 'object' && typeof dateInput.seconds === 'number') {
+      ts = dateInput.seconds * 1000;
+    } else {
+      ts = new Date(dateInput).getTime();
+    }
+    if (isNaN(ts)) return false;
+    const now = Date.now();
+    const diffMs = now - ts;
     const diffDays = diffMs / (1000 * 60 * 60 * 24);
-    return diffDays >= 0 && diffDays <= days;
+    return diffDays >= -0.5 && diffDays <= days;
   };
 
   const filteredAdminNews = newsList.filter((news) => {

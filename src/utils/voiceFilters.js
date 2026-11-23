@@ -99,9 +99,7 @@ const KNOWN_AVATARS = {
 
 // Member voice reset registry (ID -> reset timestamp ISO)
 // Voice stats recorded before this timestamp are reset to 0 until new voice activity occurs after this timestamp
-export const RESET_VOICE_MEMBERS = {
-  '1240179864313532488': '2026-11-21T13:40:00.000Z'
-};
+export const RESET_VOICE_MEMBERS = {};
 
 /**
  * Checks if a member's voice duration data has been reset and whether they have joined voice again since.
